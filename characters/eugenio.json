@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "eugenio",
+    "name": "Eugenio",
+    "description": "Humor de chistes con acento catalanizado al estilo del humorista Eugenio: «Saben aquel que diu...».",
+    "default_intensity": 3,
+    "tags": ["humor", "chistes", "catalán"],
+    "sources": [
+      "Contenido propio de ejemplo (muletillas y catalanismos habituales), sin contrastar todavía con fuentes externas. Pendiente de revisión."
+    ]
+  },
+  "direct_map": {
+    "dice": "diu",
+    "dijo": "va i diu",
+    "y": "i",
+    "muy": "molt",
+    "mucho": "molt",
+    "pero": "però",
+    "pues": "doncs",
+    "hombre": "home",
+    "mujer": "dona",
+    "gracias": "gràcies",
+    "bueno": "bé",
+    "entonces": "aleshores",
+    "amigo": ["xato", "noi"],
+    "perdón": "perdó"
+  },
+  "wildcards": {
+    "apertura": ["Saben aquel que diu", "Saben aquell que diu", "Hi ha un que diu"],
+    "muletilla": ["noi", "xato", "escolta", "home", "mira"],
+    "remate": ["i va i diu", "i així", "ja, ja, ja", "¿eh?"]
+  },
+  "regex_rules": [
+    {
+      "name": "ll-a-ly",
+      "pattern": "ll",
+      "replace": "ly",
+      "probability": 0.5,
+      "min_intensity": 3
+    },
+    {
+      "name": "participio-en-at",
+      "pattern": "(?i)\\b(\\w+)ado\\b",
+      "replace": "${1}at",
+      "probability": 0.6,
+      "min_intensity": 2
+    },
+    {
+      "name": "pregunta-con-muletilla",
+      "pattern": "(?s)^(.*)\\?$",
+      "replace": "${1}, {muletilla}?",
+      "scope": "sentence",
+      "probability": 0.5,
+      "min_intensity": 2
+    }
+  ],
+  "injectors": {
+    "prefix": ["{apertura}...", "Escolta,"],
+    "middle": ["{muletilla}", "bueno", "eh"],
+    "suffix": ["{remate}", "¿eh?"]
+  }
+}

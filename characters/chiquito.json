@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "chiquito",
+    "name": "Chiquito",
+    "description": "Muletillas y deformaciones al estilo del humorista Chiquito de la Calzada: «fistro», «pecador», «jarl» y compañía.",
+    "default_intensity": 3,
+    "tags": ["humor", "españa"],
+    "sources": [
+      "Muletillas y palabras deformadas contrastadas con https://github.com/jdvivar/chiquito-ipsum-api (MIT), https://github.com/javism/gr-chiquito-ipsum-generator y https://github.com/webreactiva-devs/chiquito-api-openspec. No se copian sus textos, solo expresiones sueltas que aparecen en las tres.",
+      "Los emparejamientos de direct_map, las reglas regex y los inyectores son decisiones de estilo propias, no proceden de ninguna fuente."
+    ]
+  },
+  "direct_map": {
+    "hola": ["jarl", "pecador"],
+    "amigo": ["fistro", "pecador"],
+    "amigos": "fistros",
+    "adiós": "hasta luego, Lucas",
+    "no puedo": "no puedor",
+    "ahora": "ahorarr",
+    "mucho": "musho",
+    "hacer": "hasé",
+    "dice": "dise",
+    "qué dice usted": "qué dise usteer",
+    "usted": "ustée",
+    "hombre": "hombree",
+    "cuidado": "cuidadito",
+    "caída": "caidita",
+    "quieto": "quietooor",
+    "torpe": "torpedo",
+    "tonto": "pecador de la pradera",
+    "guardia civil": "benemeritaar",
+    "madre mía": "por la gloria de mi madre",
+    "vaya": "¡diodenoo!"
+  },
+  "wildcards": {
+    "apelativo": ["fistro", "pecador", "jarl", "pecador de la pradera", "torpedo"],
+    "exclamacion": ["¡Diodenoo!", "¡Al ataquerl!", "¡Condemor!", "¡Torpedo!", "¡Quietooor!", "¡Ese hombree!"],
+    "remate": [
+      "por la gloria de mi madre",
+      "qué dise usteer",
+      "no puedor",
+      "te voy a borrar el cerito",
+      "hasta luego, Lucas",
+      "no te digo trigo por no llamarte Rodrigor",
+      "caballo blanco, caballo negroorl"
+    ]
+  },
+  "regex_rules": [
+    {
+      "name": "vocal-final-alargada",
+      "pattern": "(?i)\\b(\\w{2,})([aeo])\\b",
+      "replace": "${1}${2}${2}",
+      "probability": 0.3,
+      "min_intensity": 3
+    },
+    {
+      "name": "infinitivo-alargado",
+      "pattern": "(?i)\\b(\\w+)([aeo])r\\b",
+      "replace": "${1}${2}${2}r",
+      "probability": 0.4,
+      "min_intensity": 3
+    },
+    {
+      "name": "gracias-con-apelativo",
+      "pattern": "(?i)\\bgracias\\b",
+      "replace": "gracias, {apelativo}",
+      "min_intensity": 2
+    },
+    {
+      "name": "pregunta-con-gancho",
+      "pattern": "(?s)^(.*)\\?$",
+      "replace": "${1}, {apelativo}?",
+      "scope": "sentence",
+      "probability": 0.5,
+      "min_intensity": 2
+    }
+  ],
+  "injectors": {
+    "prefix": ["{exclamacion}", "Ese pedazo de {apelativo}", "Ese que llega"],
+    "middle": ["{apelativo}", "jarl", "de la pradera"],
+    "suffix": ["{exclamacion}", "{remate}", "{apelativo}"]
+  }
+}

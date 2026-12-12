@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "klingon",
+    "name": "Klingon",
+    "description": "Jerga guerrera al estilo del idioma klingon (tlhIngan Hol) de Star Trek: vocabulario básico, gritos de batalla e insultos.",
+    "default_intensity": 3,
+    "tags": ["ficción", "star-trek", "idioma"],
+    "sources": [
+      "Vocabulario verificado en Klingon Pocket Dictionary, Klingonska Akademien (zrajm), CC BY-SA 3.0: http://klingonska.org/dict/ — datos en https://github.com/zrajm/klingonska.org/blob/master/site/dict/dict.zdb",
+      "La frase «Heghlu'meH QaQ jajvam» consta en ese mismo diccionario, citada de The Klingon Way (TKW p.69).",
+      "El idioma klingon es obra de Marc Okrand; Klingon y Star Trek son marcas de sus titulares. Este paquete es una imitación humorística, sin vínculo oficial.",
+      "Los emparejamientos de direct_map, las reglas regex y los inyectores son decisiones de estilo propias. El klingon distingue mayúsculas y minúsculas (Q y q son sonidos distintos): el motor no debe cambiar la capitalización de estas palabras."
+    ]
+  },
+  "direct_map": {
+    "hola": "nuqneH",
+    "sí": "HIja'",
+    "no": "ghobe'",
+    "me niego": "Qo'",
+    "yo": "jIH",
+    "tú": "SoH",
+    "nosotros": "maH",
+    "bien": "maj",
+    "bueno": "QaQ",
+    "muy bien": "majQa'",
+    "amigo": "jup",
+    "guerrero": "SuvwI'",
+    "honor": "batlh",
+    "batalla": "may'",
+    "morir": "Hegh",
+    "matar": "HoH",
+    "vivir": "yIn",
+    "hoy": "DaHjaj",
+    "día": "jaj",
+    "sangre": "'Iw",
+    "nave": "Duj",
+    "capitán": "HoD",
+    "enemigo": "jagh",
+    "cobarde": "nuch",
+    "tonto": "qoH",
+    "victoria": "yay",
+    "éxito": "Qapla'",
+    "fuerte": "HoS",
+    "débil": "puj",
+    "beber": "tlhutlh",
+    "amor": "bang",
+    "klingon": "tlhIngan"
+  },
+  "wildcards": {
+    "apelativo": ["SuvwI'", "jup", "HoD"],
+    "insulto": ["petaQ", "Qu'vatlh", "nuch", "qoH"],
+    "grito": ["Qapla'!", "majQa'!", "Heghlu'meH QaQ jajvam!"],
+    "remate": ["Heghlu'meH QaQ jajvam", "Qapla'", "majQa'"]
+  },
+  "regex_rules": [
+    {
+      "name": "sin-por-favor",
+      "pattern": "(?i),?\\s*por favor,?",
+      "replace": ""
+    },
+    {
+      "name": "grito-de-guerra",
+      "pattern": "(?s)^(.*)!$",
+      "replace": "${1}! {grito}",
+      "scope": "sentence",
+      "probability": 0.5,
+      "min_intensity": 3
+    },
+    {
+      "name": "insulto-al-preguntar",
+      "pattern": "(?s)^(.*)\\?$",
+      "replace": "${1}, {insulto}?",
+      "scope": "sentence",
+      "probability": 0.4,
+      "min_intensity": 4
+    }
+  ],
+  "injectors": {
+    "prefix": ["nuqneH.", "{apelativo},"],
+    "middle": ["{apelativo}", "{insulto}"],
+    "suffix": ["{grito}", "{remate}"]
+  }
+}
