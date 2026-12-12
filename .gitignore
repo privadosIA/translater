@@ -1,0 +1,11 @@
+# Binarios y artefactos de Go
+/bin/
+*.exe
+*.test
+*.out
+coverage*
+
+# Editor y sistema
+.idea/
+.vscode/
+.DS_Store
