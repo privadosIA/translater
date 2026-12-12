@@ -35,18 +35,31 @@ func (s *Server) registerTranslateRoutes() {
 	s.handle("/api/translate", map[string]http.HandlerFunc{"POST": s.translate})
 }
 
+// cachedTranslator es un traductor junto con el personaje con el que se construyó.
+type cachedTranslator struct {
+	char *character.Character
+	tr   *translate.Translator
+}
+
 // translatorFor devuelve el traductor del personaje, construyéndolo la primera
-// vez: indexar un personaje cuesta, y los personajes no cambian una vez creados.
+// vez: indexar un personaje cuesta. La caché guarda con cada traductor el
+// personaje con el que se construyó y solo lo reutiliza si el catálogo devuelve
+// ese mismo objeto. Cada versión de un personaje es un objeto nuevo, así que
+// tras modificarlo o restaurarlo se reconstruye sin que nadie tenga que
+// invalidar nada, y una traducción concurrente nunca deja un traductor viejo
+// como si fuera el actual.
 func (s *Server) translatorFor(c *character.Character) (*translate.Translator, error) {
-	if t, ok := s.translators.Load(c.Meta.ID); ok {
-		return t.(*translate.Translator), nil
+	if v, ok := s.translators.Load(c.Meta.ID); ok {
+		if ct := v.(*cachedTranslator); ct.char == c {
+			return ct.tr, nil
+		}
 	}
 	t, err := translate.New(c)
 	if err != nil {
 		return nil, err
 	}
-	actual, _ := s.translators.LoadOrStore(c.Meta.ID, t)
-	return actual.(*translate.Translator), nil
+	s.translators.Store(c.Meta.ID, &cachedTranslator{char: c, tr: t})
+	return t, nil
 }
 
 // decodeTranslateRequest lee la petición de traducción. Devuelve un mensaje de

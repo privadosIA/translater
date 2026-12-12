@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription, map } from 'rxjs';
 import { ApiError, friendlyMessage } from './api-error';
-import { CharacterDetail, Problem } from './api.types';
+import { CharacterDetail, CharacterPackage, Problem } from './api.types';
 import { CharacterApiService } from './character-api.service';
 
 /**
@@ -16,6 +16,16 @@ export type CheckStatus =
   | { kind: 'valid' }
   | { kind: 'invalid'; errors: Problem[] }
   | { kind: 'failed'; message: string };
+
+/**
+ * Lo que hace una página para guardar el borrador: `create` en Añadir, `update` en
+ * Editar. Recibe el texto exacto y la huella con la que se cargó (`null` si no hay
+ * que exigirla) y devuelve el personaje guardado y, si procede, su huella nueva.
+ */
+export type SaveAction = (json: string, ifMatch: string | null) => Observable<{ detail: CharacterDetail; etag?: string }>;
+
+/** Cómo recargar la versión actual del personaje que se está editando. */
+export type ReloadAction = () => Observable<CharacterPackage>;
 
 type Stored = { kind: 'idle' | 'checking' } | { version: number; result: Exclude<CheckStatus, { kind: 'idle' | 'checking' }> };
 
@@ -34,12 +44,17 @@ type Stored = { kind: 'idle' | 'checking' } | { version: number; result: Exclude
 export class DraftService {
   private readonly api = inject(CharacterApiService);
 
+  /** Por defecto se da de alta un personaje nuevo; Editar la sustituye con [configure]. */
+  private saveAction: SaveAction = (json) => this.api.create(json).pipe(map((detail) => ({ detail })));
+  private reloadAction?: ReloadAction;
+
   private readonly textValue = signal('');
   private readonly version = signal(0);
   private readonly stored = signal<Stored>({ kind: 'idle' });
 
   private checkSub?: Subscription;
   private saveSub?: Subscription;
+  private reloadSub?: Subscription;
 
   /** El texto del borrador. Se cambia con [edit]. */
   readonly text = this.textValue.asReadonly();
@@ -51,19 +66,43 @@ export class DraftService {
     return s.version === this.version() ? s.result : { kind: 'idle' };
   });
 
+  /** La huella del paquete con el que se abrió la edición; se envía al guardar para no pisar cambios ajenos. */
+  readonly etag = signal<string | null>(null);
+  /** Verdadero si el servidor rechazó el guardado porque el personaje cambió mientras se editaba. */
+  readonly conflict = signal(false);
+  readonly reloading = signal(false);
+
   readonly saving = signal(false);
   /** Por qué ha fallado el último intento de guardar, si no es un error de validación. */
   readonly saveError = signal<string | null>(null);
   /** El personaje creado, cuando el alta ha ido bien. */
   readonly saved = signal<CharacterDetail | null>(null);
 
-  readonly canSave = computed(() => this.status().kind === 'valid' && !this.saving());
+  readonly canSave = computed(() => this.status().kind === 'valid' && !this.saving() && !this.reloading());
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.checkSub?.unsubscribe();
       this.saveSub?.unsubscribe();
+      this.reloadSub?.unsubscribe();
     });
+  }
+
+  /** Cambia lo que hace «guardar» y, si hay, cómo recargar la versión actual. Sin llamarlo, se da de alta un personaje. */
+  configure(options: { save?: SaveAction; reload?: ReloadAction }): void {
+    if (options.save) this.saveAction = options.save;
+    this.reloadAction = options.reload;
+  }
+
+  /** Carga el paquete de un personaje como texto del borrador, con su huella, y borra el estado anterior. */
+  load(pkg: CharacterPackage): void {
+    this.checkSub?.unsubscribe();
+    this.textValue.set(pkg.json);
+    this.version.update((v) => v + 1);
+    this.stored.set({ kind: 'idle' });
+    this.etag.set(pkg.etag || null);
+    this.conflict.set(false);
+    this.saveError.set(null);
   }
 
   /** Cambia el texto. Cualquier cambio invalida el resultado de la comprobación. */
@@ -87,23 +126,55 @@ export class DraftService {
     });
   }
 
-  /** Guarda el personaje. No hace nada si el texto actual no se ha comprobado con éxito. */
+  /** Guarda el personaje con la huella cargada. No hace nada si el texto actual no se ha comprobado con éxito. */
   save(): void {
+    this.run(this.etag());
+  }
+
+  /** Tras un conflicto, guarda el texto comprobado sin exigir la huella: sobrescribe la versión del servidor. */
+  saveAnyway(): void {
+    this.run(null);
+  }
+
+  /** Tras un conflicto, descarta el texto y carga la versión que hay ahora en el servidor, con su huella. */
+  reloadCurrent(): void {
+    if (!this.reloadAction || this.reloading()) return;
+    this.reloadSub?.unsubscribe();
+    this.reloading.set(true);
+    this.saveError.set(null);
+    this.reloadSub = this.reloadAction().subscribe({
+      next: (pkg) => {
+        this.reloading.set(false);
+        this.load(pkg);
+      },
+      error: (err: ApiError) => {
+        this.reloading.set(false);
+        this.saveError.set(friendlyMessage(err));
+      },
+    });
+  }
+
+  private run(ifMatch: string | null): void {
     if (!this.canSave()) return;
     const version = this.version();
     this.saving.set(true);
     this.saveError.set(null);
 
-    this.saveSub = this.api.create(this.textValue()).subscribe({
-      next: (character) => {
+    this.saveSub = this.saveAction(this.textValue(), ifMatch).subscribe({
+      next: ({ detail, etag }) => {
         this.saving.set(false);
-        this.saved.set(character);
+        this.conflict.set(false);
+        if (etag) this.etag.set(etag);
+        this.saved.set(detail);
       },
       error: (err: ApiError) => {
         this.saving.set(false);
         if (err.code === 'invalid_character') {
-          // El servidor lo rechaza aunque la comprobación dijera que sí: se muestran sus errores y no se da el alta por hecha.
+          // El servidor lo rechaza aunque la comprobación dijera que sí: se muestran sus errores y no se da el cambio por hecho.
           this.stored.set({ version, result: { kind: 'invalid', errors: err.details } });
+        } else if (err.code === 'precondition_failed') {
+          // El texto de la persona se conserva tal cual; la página ofrece cargar la versión actual o guardar de todos modos.
+          this.conflict.set(true);
         } else {
           this.saveError.set(friendlyMessage(err));
         }

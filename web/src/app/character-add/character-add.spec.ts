@@ -13,6 +13,7 @@ const YODA: CharacterDetail = {
   description: 'd',
   default_intensity: 1,
   tags: [],
+  origin: 'builtin',
   avatar: '',
   sources: [],
   preserve_case: true,

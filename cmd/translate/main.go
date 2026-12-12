@@ -66,7 +66,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 	sources := []character.Source{{Name: "embebido", FS: translater.Characters()}}
 	if *dir != "" {
-		sources = append(sources, character.Source{Name: *dir, FS: os.DirFS(*dir)})
+		sources = append(sources, character.Source{Name: *dir, FS: os.DirFS(*dir), Replaces: true})
 	}
 	cat, err := character.Load(sources...)
 	if err != nil {

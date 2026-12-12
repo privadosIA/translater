@@ -149,7 +149,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	sources := []character.Source{{Name: "embebido", FS: translater.Characters()}}
 	var store character.Store
 	if cfg.dir != "" {
-		sources = append(sources, character.Source{Name: cfg.dir, FS: os.DirFS(cfg.dir)})
+		sources = append(sources, character.Source{Name: cfg.dir, FS: os.DirFS(cfg.dir), Replaces: true})
 		store = character.DirStore{Dir: cfg.dir}
 	}
 	cat, err := character.Load(sources...)

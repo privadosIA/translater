@@ -16,10 +16,12 @@ import (
 
 // memStore es un almacén en memoria que cuenta cuántas veces se le pide guardar.
 type memStore struct {
-	mu    sync.Mutex
-	saved map[string][]byte
-	calls atomic.Int32
-	err   error // si no es nil, Save falla con él
+	mu       sync.Mutex
+	saved    map[string][]byte
+	calls    atomic.Int32 // llamadas a Save
+	replaces atomic.Int32 // llamadas a Replace
+	removes  atomic.Int32 // llamadas a Remove
+	err      error        // si no es nil, Save, Replace y Remove fallan con él
 }
 
 func (m *memStore) Save(id string, data []byte) error {
@@ -307,4 +309,29 @@ func TestCatalogConcurrentReadsAndWrites(t *testing.T) {
 	if entries, _ := os.ReadDir(dir); len(entries) != writers {
 		t.Errorf("archivos en la carpeta = %d, quería %d", len(entries), writers)
 	}
+}
+
+func (m *memStore) Replace(id string, data []byte) error {
+	m.replaces.Add(1)
+	if m.err != nil {
+		return m.err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.saved == nil {
+		m.saved = map[string][]byte{}
+	}
+	m.saved[id] = append([]byte(nil), data...)
+	return nil
+}
+
+func (m *memStore) Remove(id string) error {
+	m.removes.Add(1)
+	if m.err != nil {
+		return m.err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.saved, id)
+	return nil
 }

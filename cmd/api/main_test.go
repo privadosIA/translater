@@ -226,16 +226,21 @@ func TestInvalidPackInFolderRefusesToStart(t *testing.T) {
 	}
 }
 
-func TestIDClashBetweenSeriesAndFolderRefusesToStart(t *testing.T) {
+func TestDuplicateIDInsideTheFolderRefusesToStart(t *testing.T) {
 	dir := t.TempDir()
-	pack := `{"schema_version": 1, "meta": {"id": "chiquito", "name": "C", "description": "d", "default_intensity": 1}}`
-	os.WriteFile(filepath.Join(dir, "otro.json"), []byte(pack), 0o644)
+	pack := `{"schema_version": 1, "meta": {"id": "yoda", "name": "Y", "description": "d", "default_intensity": 1}}`
+	os.WriteFile(filepath.Join(dir, "uno.json"), []byte(pack), 0o644)
+	os.WriteFile(filepath.Join(dir, "dos.json"), []byte(pack), 0o644)
+
+	// Con plazo: si el servidor arrancara por error, no debe colgar la suite.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 	var stderr bytes.Buffer
-	if code := run(context.Background(), []string{"-addr", "127.0.0.1:0", "-dir", dir}, env(), &stderr, nil); code != exitFailure {
+	if code := run(ctx, []string{"-addr", "127.0.0.1:0", "-dir", dir}, env(), &stderr, nil); code != exitFailure {
 		t.Errorf("código %d, quería %d", code, exitFailure)
 	}
-	if !strings.Contains(stderr.String(), "chiquito") || !strings.Contains(stderr.String(), "otro.json") {
-		t.Errorf("stderr:\n%s", &stderr)
+	if !strings.Contains(stderr.String(), "uno.json") || !strings.Contains(stderr.String(), "dos.json") {
+		t.Errorf("stderr debe nombrar los dos archivos:\n%s", &stderr)
 	}
 }
 
@@ -397,5 +402,27 @@ func TestServerClosesConnectionsThatNeverFinishTheirHeaders(t *testing.T) {
 	var netErr net.Error
 	if errors.As(err, &netErr) && netErr.Timeout() {
 		t.Fatal("el servidor no cerró la conexión en el tiempo configurado")
+	}
+}
+
+func TestFolderCopyOfASeriesCharacterReplacesIt(t *testing.T) {
+	dir := t.TempDir()
+	copyOfChiquito := `{"schema_version": 1, "meta": {"id": "chiquito", "name": "Copia", "description": "d", "default_intensity": 1}, "direct_map": {"hola": "zzzcopia"}}`
+	if err := os.WriteFile(filepath.Join(dir, "chiquito.json"), []byte(copyOfChiquito), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Antes un id repetido entre la serie y la carpeta impedía arrancar; ahora la carpeta sustituye.
+	s := start(t, env(), "-dir", dir)
+	code, body := s.do(t, "POST", "/api/translate", `{"character":"chiquito","text":"hola","intensity":1,"seed":1}`,
+		map[string]string{"Content-Type": "application/json"})
+	if code != 200 || !strings.Contains(body, "zzzcopia") {
+		t.Errorf("el servidor debería traducir con la copia de la carpeta: %d %s", code, body)
+	}
+	if code, body := s.do(t, "GET", "/api/characters/chiquito", "", nil); code != 200 || !strings.Contains(body, `"name":"Copia"`) {
+		t.Errorf("detalle: %d %s", code, body)
+	}
+	if code, body := s.do(t, "GET", "/api/health", "", nil); code != 200 || !strings.Contains(body, `"characters":3`) {
+		t.Errorf("la copia no debe contarse dos veces: %d %s", code, body)
 	}
 }

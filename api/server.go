@@ -56,7 +56,7 @@ type Server struct {
 	handler http.Handler
 	routes  []Route
 
-	// translators guarda el traductor de cada personaje, por id.
+	// translators guarda el traductor de cada personaje (un *cachedTranslator), por id.
 	translators sync.Map
 }
 

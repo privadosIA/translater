@@ -45,6 +45,8 @@ let nextId = 0;
 export class JsonEditor {
   readonly value = model('');
   readonly label = input('JSON del personaje');
+  /** Si se ofrece «Usar plantilla». Al editar un personaje existente se oculta: sustituiría su contenido y su `id`. */
+  readonly template = input(true);
 
   protected readonly notice = signal<string | null>(null);
   protected readonly textareaId = `json-editor-${nextId++}`;

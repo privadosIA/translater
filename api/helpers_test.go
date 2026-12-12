@@ -40,6 +40,29 @@ func (m *memStore) Save(id string, data []byte) error {
 	return nil
 }
 
+func (m *memStore) Replace(id string, data []byte) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.err != nil {
+		return m.err
+	}
+	if m.saved == nil {
+		m.saved = map[string][]byte{}
+	}
+	m.saved[id] = append([]byte(nil), data...)
+	return nil
+}
+
+func (m *memStore) Remove(id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.err != nil {
+		return m.err
+	}
+	delete(m.saved, id)
+	return nil
+}
+
 // testPack construye el JSON de un personaje válido con ese id.
 func testPack(id string, blocks string) string {
 	s := `{"schema_version": 1, "meta": {"id": "` + id + `", "name": "` + strings.ToUpper(id[:1]) + id[1:] +

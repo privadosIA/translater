@@ -11,6 +11,7 @@ const summary = (id: string, extra: Partial<CharacterSummary> = {}): CharacterSu
   description: `Descripción de ${id}`,
   default_intensity: 3,
   tags: [],
+  origin: 'builtin',
   ...extra,
 });
 
@@ -87,6 +88,26 @@ describe('CharacterList', () => {
       expect(el().querySelector('.card img')).toBeNull();
       expect(el().querySelector('.card b')).toBeNull();
       expect(el().querySelector('.name')?.textContent).toContain('<img');
+    });
+  });
+
+  describe('origen', () => {
+    it('cada tarjeta muestra la etiqueta que corresponde a su origen', async () => {
+      await fixture.whenStable();
+      await respond([
+        summary('chiquito', { origin: 'modified' }),
+        summary('eugenio', { origin: 'builtin' }),
+        summary('yoda', { origin: 'custom' }),
+      ]);
+      const badges = Array.from(el().querySelectorAll('.card')).map((card) => [
+        card.querySelector('.name')?.textContent,
+        card.querySelector('app-origin-badge .badge')?.textContent?.trim(),
+      ]);
+      expect(badges).toEqual([
+        ['Chiquito', 'Modificado'],
+        ['Eugenio', 'De serie'],
+        ['Yoda', 'Creado por ti'],
+      ]);
     });
   });
 

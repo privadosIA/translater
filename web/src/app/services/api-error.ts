@@ -28,7 +28,16 @@ export function toApiError(err: unknown): ApiError {
   if (err.status === 0) {
     return new ApiError('network', 0, 'network', 'No se pudo conectar con el servidor.');
   }
-  const info = (err.error as { error?: { code?: string; message?: string; details?: Problem[] } } | null)?.error;
+  // Con responseType «text» el cuerpo del error llega como cadena: se intenta leer como JSON.
+  let body: unknown = err.error;
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      body = null;
+    }
+  }
+  const info = (body as { error?: { code?: string; message?: string; details?: Problem[] } } | null)?.error;
   if (info && typeof info.code === 'string') {
     return new ApiError('http', err.status, info.code, info.message ?? `Error ${err.status}`, info.details ?? []);
   }
@@ -46,6 +55,10 @@ export function friendlyMessage(error: ApiError): string {
       return 'El servidor está en modo solo lectura: no se pueden comprobar ni guardar personajes.';
     case 'no_storage':
       return 'El servidor no tiene una carpeta de personajes configurada, así que no se pueden guardar.';
+    case 'precondition_failed':
+      return 'El personaje ha cambiado desde que lo abriste: otra persona lo guardó antes que tú.';
+    case 'no_override':
+      return 'Este personaje no tiene una copia que restaurar.';
     default:
       return error.message;
   }

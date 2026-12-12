@@ -23,6 +23,20 @@ describe('JsonEditor', () => {
     await fixture.whenStable();
   });
 
+  describe('sin plantilla', () => {
+    it('con template=false no ofrece «Usar plantilla» pero sí subir un archivo', async () => {
+      fixture.componentRef.setInput('template', false);
+      await fixture.whenStable();
+      const buttons = Array.from(el().querySelectorAll('button')).map((b) => b.textContent);
+      expect(buttons.some((t) => t?.includes('plantilla'))).toBe(false);
+      expect(el().textContent).toContain('Subir archivo');
+    });
+
+    it('por defecto sí la ofrece', () => {
+      expect(Array.from(el().querySelectorAll('button')).some((b) => b.textContent?.includes('plantilla'))).toBe(true);
+    });
+  });
+
   describe('plantilla de partida', () => {
     it('el botón rellena el editor con un paquete mínimo', async () => {
       (Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.includes('plantilla')) as HTMLButtonElement).click();

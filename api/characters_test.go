@@ -223,7 +223,7 @@ func TestCharactersMethodNotAllowed(t *testing.T) {
 	if e := errorOf(t, rec); e.Code != "method_not_allowed" {
 		t.Errorf("código de error %q", e.Code)
 	}
-	if rec := env.do(request{method: "PUT", path: "/api/characters/chiquito"}); rec.Code != http.StatusMethodNotAllowed {
-		t.Errorf("PUT detalle: código %d", rec.Code)
+	if rec := env.do(request{method: "PATCH", path: "/api/characters/chiquito"}); rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("PATCH detalle: código %d", rec.Code)
 	}
 }

@@ -5,6 +5,7 @@ import { ApiError, friendlyMessage } from '../services/api-error';
 import { CharacterSummary } from '../services/api.types';
 import { CharacterApiService } from '../services/character-api.service';
 import { AutoAnimate } from '../shared/auto-animate/auto-animate';
+import { OriginBadge } from '../shared/origin-badge/origin-badge';
 import { staggerIn } from '../shared/motion/stagger-in';
 
 type State =
@@ -15,7 +16,7 @@ type State =
 /** El catálogo de personajes: tarjetas ordenadas por id, con estados de carga, vacío y error. */
 @Component({
   selector: 'app-character-list',
-  imports: [RouterLink, AutoAnimate],
+  imports: [RouterLink, AutoAnimate, OriginBadge],
   templateUrl: './character-list.html',
   styleUrl: './character-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

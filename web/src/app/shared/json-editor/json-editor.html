@@ -3,10 +3,12 @@
     <label class="label" [for]="textareaId">{{ label() }}</label>
 
     <div class="actions">
-      <button type="button" class="btn" (click)="useTemplate()">
-        <svg lucideFileText [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
-        Usar plantilla
-      </button>
+      @if (template()) {
+        <button type="button" class="btn" (click)="useTemplate()">
+          <svg lucideFileText [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+          Usar plantilla
+        </button>
+      }
 
       <label class="btn" [for]="fileInputId">
         <svg lucideFileUp [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>

@@ -82,8 +82,12 @@ la causa queda en el registro del servidor, junto al `X-Request-Id` de la respue
 | `GET /api/health` | abierto | Estado y modo de escritura. |
 | `GET /api/characters` | abierto | Lista los personajes. |
 | `GET /api/characters/{id}` | abierto | Detalle de un personaje. |
+| `GET /api/characters/{id}/package` | abierto | El JSON exacto de un personaje, con su `ETag`. |
 | `POST /api/characters/check` | token | Comprueba un JSON de personaje sin guardarlo. |
 | `POST /api/characters` | token | Crea un personaje. |
+| `PUT /api/characters/{id}` | token | Modifica un personaje (o crea una copia de uno de serie). |
+| `PUT /api/characters/check` | token | Modifica el personaje de id `check` (no es una comprobación). |
+| `DELETE /api/characters/{id}/override` | token | Restaura un personaje modificado a su versión de serie. |
 | `POST /api/translate` | abierto | Traduce un texto con un personaje. |
 
 ### `GET /api/health`
@@ -101,7 +105,7 @@ Los personajes ordenados por `id`. `tags` es siempre una lista, vacía si no hay
 
 ```json
 {"characters": [
-  {"id": "chiquito", "name": "Chiquito", "description": "…", "default_intensity": 3, "tags": ["humor", "españa"]}
+  {"id": "chiquito", "name": "Chiquito", "description": "…", "default_intensity": 3, "tags": ["humor", "españa"], "origin": "builtin"}
 ]}
 ```
 
@@ -110,6 +114,7 @@ Los personajes ordenados por `id`. `tags` es siempre una lista, vacía si no hay
 ```json
 {
   "id": "chiquito", "name": "Chiquito", "description": "…", "default_intensity": 3,
+  "origin": "builtin",
   "tags": ["humor", "españa"],
   "avatar": "",
   "sources": ["https://github.com/jdvivar/chiquito-ipsum-api (MIT)"],
@@ -118,8 +123,23 @@ Los personajes ordenados por `id`. `tags` es siempre una lista, vacía si no hay
 }
 ```
 
-`sources` y `tags` son siempre listas. `blocks.injectors` suma las tres listas
+`origin` dice de dónde viene el personaje: `builtin` (de serie, dentro del binario),
+`custom` (creado en la carpeta de personajes) o `modified` (de serie, sustituido por
+una copia de la carpeta). `sources` y `tags` son siempre listas. `blocks.injectors` suma las tres listas
 (`prefix`, `middle` y `suffix`). Si el personaje no existe: `404` con `not_found`.
+
+### `GET /api/characters/{id}/package`
+
+El JSON **exacto** del paquete en vigor, tal como está en su archivo (con su sangría
+y sus saltos de línea), como `application/json`. La respuesta lleva una cabecera
+`ETag` con la huella de ese contenido, que cambia cuando el contenido cambia:
+
+```
+ETag: "9f2b6c01d4a7e385"
+```
+
+Es lo que se carga para editar un personaje. No pide token. Si no existe, `404`
+con `not_found`.
 
 ## Escritura y token
 
@@ -177,6 +197,54 @@ El `meta.id` solo admite minúsculas, dígitos y guiones, hasta 64 caracteres, a
 que nunca puede salirse de la carpeta de personajes. Un archivo colocado a mano en
 la carpeta no se ve hasta reiniciar, pero tampoco se sobrescribe: crear un
 personaje con su mismo `id` responde `409`.
+
+### `PUT /api/characters/{id}`
+
+Sustituye el paquete de un personaje sin reiniciar el servidor. El cuerpo es el JSON
+completo del personaje, con el mismo `meta.id` que la ruta: **el id no se puede
+cambiar**. Responde `200` con la misma ficha que `GET /api/characters/{id}` y la
+cabecera `ETag` del paquete nuevo. El archivo contiene exactamente el JSON enviado y
+el cambio sigue ahí tras reiniciar.
+
+Con un personaje de **serie** (los que van dentro del binario) el original no se
+toca: se guarda una copia `<id>.json` en la carpeta de personajes que lo sustituye y
+su `origin` pasa a `modified`. Un personaje `custom` se sobrescribe.
+
+Si se envía `If-Match` con la huella (`ETag`) del paquete que se cargó para editar
+(una o varias separadas por comas, o `*`), el cambio solo se aplica si sigue siendo
+la actual; así no se pisa lo que otra persona haya guardado entre medias. Sin
+`If-Match`, gana la última escritura.
+
+| Resultado | Respuesta |
+|---|---|
+| Paquete inválido | `422` `invalid_character`, con `details` como en `check` |
+| `meta.id` distinto del de la ruta | `422` `invalid_character`, con un detalle de ruta `meta.id` |
+| No existe el personaje | `404` `not_found` |
+| `If-Match` no coincide con la huella actual | `412` `precondition_failed` |
+| El servidor no tiene carpeta de personajes | `403` `no_storage` |
+| Fallo al escribir en disco | `500` `internal` (la causa queda en el registro) |
+
+También vale para un personaje llamado `check`. Un fallo no cambia nada: ni el
+catálogo ni el archivo anterior.
+
+### `DELETE /api/characters/{id}/override`
+
+Borra la copia de un personaje de serie que se modificó y lo devuelve a su versión
+original, sin reiniciar. Responde `204` sin cuerpo: `chiquito.json` desaparece de la
+carpeta y el `origin` vuelve a `builtin`. Las traducciones posteriores usan otra vez
+el original.
+
+| Resultado | Respuesta |
+|---|---|
+| No existe el personaje | `404` `not_found` |
+| El personaje no tiene copia (es de serie sin modificar, o `custom`) | `409` `no_override` |
+| Sin token / servidor en solo lectura / sin carpeta | `401` / `403` `read_only` / `403` `no_storage` |
+| Fallo al borrar en disco | `500` `internal`; el personaje sigue modificado |
+
+La copia se identifica por el `origin` que tiene el servidor en memoria, no por el
+archivo: si alguien borró o cambió `<id>.json` a mano mientras el servidor estaba en
+marcha, restaurar sigue funcionando (borrar un archivo que ya no está no es un error)
+y el original vuelve; los cambios hechos a mano en la carpeta solo se ven al reiniciar.
 
 ## Traducir
 

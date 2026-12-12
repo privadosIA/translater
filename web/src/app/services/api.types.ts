@@ -1,5 +1,12 @@
 // Tipos de la API HTTP (ver docs/api.md). Se escriben a mano a partir de ese documento.
 
+/**
+ * De dónde viene un personaje: `builtin` (de serie, dentro del binario), `custom`
+ * (creado en la carpeta de personajes) o `modified` (de serie, sustituido por una
+ * copia de la carpeta).
+ */
+export type CharacterOrigin = 'builtin' | 'custom' | 'modified';
+
 /** Lo que se lista de cada personaje. */
 export interface CharacterSummary {
   id: string;
@@ -7,6 +14,7 @@ export interface CharacterSummary {
   description: string;
   default_intensity: number;
   tags: string[];
+  origin: CharacterOrigin;
 }
 
 /** Número de elementos de cada bloque de un personaje. */
@@ -24,6 +32,18 @@ export interface CharacterDetail extends CharacterSummary {
   sources: string[];
   preserve_case: boolean;
   blocks: BlockCounts;
+}
+
+/** El JSON exacto de un personaje y la huella (`ETag`) con la que guardarlo sin pisar cambios ajenos. */
+export interface CharacterPackage {
+  json: string;
+  etag: string;
+}
+
+/** Un personaje guardado con la huella de su paquete nuevo. */
+export interface SavedCharacter {
+  detail: CharacterDetail;
+  etag: string;
 }
 
 /** Un error de validación localizado en un campo del paquete. */

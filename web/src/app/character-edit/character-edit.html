@@ -1,0 +1,114 @@
+<a class="back" [routerLink]="detailLink()">
+  <svg lucideArrowLeft [size]="16" [strokeWidth]="1.75" aria-hidden="true"></svg>
+  Volver al personaje
+</a>
+
+@switch (load().kind) {
+  @case ('loading') {
+    <p class="status" role="status">Cargando el personaje…</p>
+  }
+
+  @case ('not-found') {
+    <section class="problem">
+      <h1>Personaje no encontrado</h1>
+      <p>No hay ningún personaje con el id <code>{{ id() }}</code>, así que no se puede editar.</p>
+      <a class="btn secondary" routerLink="/">Volver al listado</a>
+    </section>
+  }
+
+  @case ('error') {
+    @if (load(); as l) {
+      @if (l.kind === 'error') {
+        <div class="problem" role="alert">
+          <p>{{ l.message }}</p>
+          <button type="button" class="btn secondary" (click)="retry()">Reintentar</button>
+        </div>
+      }
+    }
+  }
+
+  @case ('ready') {
+    <h1>Editar <code class="id">{{ id() }}</code></h1>
+    <p class="lead">
+      Modifica el JSON, compruébalo y guarda los cambios. El <strong>id</strong> no se puede cambiar: si lo cambias, el
+      servidor rechazará el guardado. Si es un personaje de serie, el original no se toca: se guarda una copia que se puede
+      descartar con «Restaurar original».
+    </p>
+
+    <app-json-editor [value]="draft.text()" (valueChange)="draft.edit($event)" [template]="false" />
+
+    <div class="run">
+      <button type="button" class="btn secondary" [disabled]="draft.status().kind === 'checking' || draft.saving()" (click)="draft.check()">
+        <svg lucideBadgeCheck [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        {{ draft.status().kind === 'checking' ? 'Comprobando…' : 'Comprobar' }}
+      </button>
+
+      <button type="button" class="btn primary" [disabled]="!draft.canSave() || draft.conflict()" (click)="draft.save()">
+        <svg lucideSave [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        {{ draft.saving() ? 'Guardando…' : 'Guardar cambios' }}
+      </button>
+
+      @if (!draft.canSave() && !draft.saving()) {
+        <span class="hint">Comprueba el JSON para poder guardarlo.</span>
+      }
+    </div>
+
+    <div class="result" aria-live="polite">
+      @switch (draft.status().kind) {
+        @case ('valid') {
+          <p class="ok" role="status">
+            <svg lucideBadgeCheck [size]="20" [strokeWidth]="1.75" aria-hidden="true"></svg>
+            El paquete es válido. Ya puedes guardar los cambios.
+          </p>
+        }
+        @case ('invalid') {
+          @if (draft.status(); as s) {
+            @if (s.kind === 'invalid') {
+              <app-error-list [errors]="s.errors" />
+            }
+          }
+        }
+        @case ('failed') {
+          @if (draft.status(); as s) {
+            @if (s.kind === 'failed') {
+              <p class="failed" role="alert">
+                <strong>No se pudo comprobar.</strong> {{ s.message }}
+              </p>
+            }
+          }
+        }
+      }
+
+      @if (draft.conflict()) {
+        <div class="conflict" role="alert">
+          <p class="conflict-title">
+            <svg lucideTriangleAlert [size]="20" [strokeWidth]="1.75" aria-hidden="true"></svg>
+            <strong>El personaje ha cambiado mientras lo editabas.</strong>
+          </p>
+          <p>
+            Otra persona (u otra ventana) guardó una versión nueva después de que abrieras esta. Tu texto sigue en el editor,
+            sin perderse. Puedes cargar la versión actual (descarta tu texto) o guardar el tuyo encima de la del servidor.
+          </p>
+          <div class="conflict-actions">
+            <button type="button" class="btn secondary" [disabled]="draft.reloading()" (click)="draft.reloadCurrent()">
+              <svg lucideRefreshCw [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+              {{ draft.reloading() ? 'Cargando…' : 'Cargar la versión actual' }}
+            </button>
+            <button type="button" class="btn danger" [disabled]="!draft.canSave()" (click)="draft.saveAnyway()">
+              Guardar de todos modos
+            </button>
+          </div>
+          @if (!draft.canSave() && !draft.saving() && !draft.reloading()) {
+            <p class="hint">Para guardar de todos modos, comprueba antes el texto.</p>
+          }
+        </div>
+      }
+
+      @if (draft.saveError(); as message) {
+        <p class="failed" role="alert">
+          <strong>No se pudo guardar.</strong> {{ message }} El contenido del editor se conserva: puedes reintentarlo.
+        </p>
+      }
+    </div>
+  }
+}

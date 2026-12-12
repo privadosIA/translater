@@ -13,6 +13,11 @@ export const routes: Routes = [
     loadComponent: () => import('./character-detail/character-detail').then((m) => m.CharacterDetail),
   },
   {
+    path: 'personajes/:id/editar',
+    title: 'Editar un personaje',
+    loadComponent: () => import('./character-edit/character-edit').then((m) => m.CharacterEdit),
+  },
+  {
     path: 'comprobar',
     title: 'Comprobar un JSON',
     loadComponent: () => import('./character-check/character-check').then((m) => m.CharacterCheck),

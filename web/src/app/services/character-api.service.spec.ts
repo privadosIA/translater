@@ -23,6 +23,7 @@ const DETAIL: CharacterDetail = {
   description: 'd',
   default_intensity: 1,
   tags: [],
+  origin: 'builtin',
   avatar: '',
   sources: [],
   preserve_case: true,
@@ -220,6 +221,154 @@ describe('CharacterApiService', () => {
         statusText: 'Internal Server Error',
       });
       expect(((await out) as { err: ApiError }).err).toMatchObject({ status: 500, code: 'internal' });
+    });
+  });
+
+  describe('paquete', () => {
+    it('devuelve el JSON exacto como texto y lee la huella de la cabecera ETag', async () => {
+      const raw = '{\n\t"schema_version": 1,\n  "meta": {}\n}\n';
+      const out = settle(api.package('yoda'));
+      const req = http.expectOne('/api/characters/yoda/package');
+      expect(req.request.method).toBe('GET');
+      expect(req.request.responseType).toBe('text');
+      req.flush(raw, { headers: { ETag: '"9f2b6c01d4a7e385"', 'Content-Type': 'application/json' } });
+      expect(await out).toEqual({ ok: { json: raw, etag: '"9f2b6c01d4a7e385"' } });
+    });
+
+    it('escapa el id y nunca envía el token', async () => {
+      token.set('secreto-0123456789');
+      const out = settle(api.package('a/b c'));
+      const req = http.expectOne('/api/characters/a%2Fb%20c/package');
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush('{}', { headers: { ETag: '"x"' } });
+      await out;
+    });
+
+    it('sin cabecera ETag la huella queda vacía', async () => {
+      const out = settle(api.package('yoda'));
+      http.expectOne('/api/characters/yoda/package').flush('{}');
+      expect(await out).toEqual({ ok: { json: '{}', etag: '' } });
+    });
+
+    it('un personaje inexistente es un 404 not_found', async () => {
+      const out = settle(api.package('nada'));
+      http.expectOne('/api/characters/nada/package').flush(errorBody('not_found', 'personaje no encontrado: "nada"'), {
+        status: 404,
+        statusText: 'Not Found',
+      });
+      expect(((await out) as { err: ApiError }).err).toMatchObject({ status: 404, code: 'not_found' });
+    });
+
+    it('un error de red es un ApiError de red', async () => {
+      const out = settle(api.package('yoda'));
+      http.expectOne('/api/characters/yoda/package').error(new ProgressEvent('error'), { status: 0 });
+      expect(((await out) as { err: ApiError }).err).toMatchObject({ kind: 'network', code: 'network' });
+    });
+  });
+
+  describe('modificar', () => {
+    it('envía PUT con el cuerpo exacto, el token y la huella en If-Match, y lee el ETag nuevo', async () => {
+      token.set('secreto-0123456789');
+      const raw = '{\n  "a":   1\n}';
+      const out = settle(api.update('yoda', raw, '"v1"'));
+      const req = http.expectOne('/api/characters/yoda');
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toBe(raw);
+      expect(req.request.headers.get('Content-Type')).toBe('application/json');
+      expect(req.request.headers.get('Authorization')).toBe('Bearer secreto-0123456789');
+      expect(req.request.headers.get('If-Match')).toBe('"v1"');
+      req.flush(DETAIL, { headers: { ETag: '"v2"' } });
+      expect(await out).toEqual({ ok: { detail: DETAIL, etag: '"v2"' } });
+    });
+
+    it('sin huella no envía If-Match: gana la última escritura', async () => {
+      const out = settle(api.update('yoda', '{}'));
+      const req = http.expectOne('/api/characters/yoda');
+      expect(req.request.headers.has('If-Match')).toBe(false);
+      req.flush(DETAIL, { headers: { ETag: '"v2"' } });
+      await out;
+    });
+
+    it('un 412 es un ApiError precondition_failed con mensaje claro', async () => {
+      const out = settle(api.update('yoda', '{}', '"viejo"'));
+      http.expectOne('/api/characters/yoda').flush(errorBody('precondition_failed', 'ha cambiado'), {
+        status: 412,
+        statusText: 'Precondition Failed',
+      });
+      const r = (await out) as { err: ApiError };
+      expect(r.err).toMatchObject({ status: 412, code: 'precondition_failed' });
+      expect(friendlyMessage(r.err)).toContain('otra persona');
+    });
+
+    it('un 422 conserva los errores con su ruta, también meta.id', async () => {
+      const details = [{ file: 'entrada', path: 'meta.id', message: 'no coincide con el personaje que se modifica ("yoda")' }];
+      const out = settle(api.update('yoda', '{}'));
+      http.expectOne('/api/characters/yoda').flush(errorBody('invalid_character', 'el paquete no es válido', details), {
+        status: 422,
+        statusText: 'Unprocessable Entity',
+      });
+      expect(((await out) as { err: ApiError }).err).toMatchObject({ status: 422, code: 'invalid_character', details });
+    });
+
+    it('un 404 es not_found; sin token, 401; en solo lectura, 403 read_only', async () => {
+      const cases: [number, string][] = [
+        [404, 'not_found'],
+        [401, 'unauthorized'],
+        [403, 'read_only'],
+      ];
+      for (const [status, code] of cases) {
+        const out = settle(api.update('yoda', '{}'));
+        http.expectOne('/api/characters/yoda').flush(errorBody(code, 'x'), { status, statusText: 'x' });
+        expect(((await out) as { err: ApiError }).err).toMatchObject({ status, code });
+      }
+    });
+
+    it('un error de red no se confunde con un resultado', async () => {
+      const out = settle(api.update('yoda', '{}'));
+      http.expectOne('/api/characters/yoda').error(new ProgressEvent('error'), { status: 0 });
+      const r = await out;
+      expect('ok' in r).toBe(false);
+      expect((r as { err: ApiError }).err.kind).toBe('network');
+    });
+  });
+
+  describe('restaurar', () => {
+    it('envía DELETE a /override con el token y sin cuerpo', async () => {
+      token.set('secreto-0123456789');
+      const out = settle(api.restore('chiquito'));
+      const req = http.expectOne('/api/characters/chiquito/override');
+      expect(req.request.method).toBe('DELETE');
+      expect(req.request.headers.get('Authorization')).toBe('Bearer secreto-0123456789');
+      expect(req.request.headers.has('If-Match')).toBe(false);
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      expect('ok' in (await out)).toBe(true);
+    });
+
+    it('sin token no envía la cabecera y deja que la API responda 401', async () => {
+      const out = settle(api.restore('chiquito'));
+      const req = http.expectOne('/api/characters/chiquito/override');
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(errorBody('unauthorized', 'falta el token'), { status: 401, statusText: 'Unauthorized' });
+      expect(((await out) as { err: ApiError }).err.code).toBe('unauthorized');
+    });
+
+    it('un 409 no_override y un 404 not_found se distinguen', async () => {
+      let out = settle(api.restore('yoda'));
+      http.expectOne('/api/characters/yoda/override').flush(errorBody('no_override', 'sin copia'), { status: 409, statusText: 'Conflict' });
+      let r = (await out) as { err: ApiError };
+      expect(r.err).toMatchObject({ status: 409, code: 'no_override' });
+      expect(friendlyMessage(r.err)).toContain('no tiene una copia');
+
+      out = settle(api.restore('nada'));
+      http.expectOne('/api/characters/nada/override').flush(errorBody('not_found', 'no existe'), { status: 404, statusText: 'Not Found' });
+      r = (await out) as { err: ApiError };
+      expect(r.err).toMatchObject({ status: 404, code: 'not_found' });
+    });
+
+    it('un error de red es un ApiError de red', async () => {
+      const out = settle(api.restore('chiquito'));
+      http.expectOne('/api/characters/chiquito/override').error(new ProgressEvent('error'), { status: 0 });
+      expect(((await out) as { err: ApiError }).err.kind).toBe('network');
     });
   });
 });

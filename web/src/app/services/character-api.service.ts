@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { toApiError } from './api-error';
-import { CharacterDetail, CharacterSummary, CheckResult, Health } from './api.types';
+import { CharacterDetail, CharacterPackage, CharacterSummary, CheckResult, Health, SavedCharacter } from './api.types';
 import { WriteTokenService } from './write-token.service';
 
 const BASE = '/api';
@@ -51,12 +51,48 @@ export class CharacterApiService {
       .pipe(catchError(this.fail));
   }
 
+  /** El JSON exacto del paquete en vigor de un personaje y su huella. No necesita token. */
+  package(id: string): Observable<CharacterPackage> {
+    return this.http
+      .get(`${BASE}/characters/${encodeURIComponent(id)}/package`, { observe: 'response', responseType: 'text' })
+      .pipe(
+        map((r) => ({ json: r.body ?? '', etag: r.headers.get('ETag') ?? '' })),
+        catchError(this.fail),
+      );
+  }
+
+  /**
+   * Sustituye un personaje por su JSON. Con `ifMatch` (la huella con la que se
+   * cargó), el servidor rechaza con 412 si el personaje ha cambiado desde
+   * entonces; sin ella, gana la última escritura. Necesita el token de escritura.
+   */
+  update(id: string, json: string, ifMatch?: string): Observable<SavedCharacter> {
+    let headers = this.writeHeaders();
+    if (ifMatch) headers = headers.set('If-Match', ifMatch);
+    return this.http
+      .put<CharacterDetail>(`${BASE}/characters/${encodeURIComponent(id)}`, json, { headers, observe: 'response' })
+      .pipe(
+        map((r) => ({ detail: r.body as CharacterDetail, etag: r.headers.get('ETag') ?? '' })),
+        catchError(this.fail),
+      );
+  }
+
+  /** Borra la copia de un personaje modificado y lo devuelve a su versión de serie. Necesita el token de escritura. */
+  restore(id: string): Observable<void> {
+    return this.http
+      .delete<void>(`${BASE}/characters/${encodeURIComponent(id)}/override`, { headers: this.authHeaders() })
+      .pipe(catchError(this.fail));
+  }
+
   /** El cuerpo se envía tal cual, como texto: el servidor valida el JSON exacto que escribió la persona. */
   private writeHeaders(): HttpHeaders {
-    let headers = new HttpHeaders({ 'Content-Type': 'application/json' });
+    return this.authHeaders().set('Content-Type', 'application/json');
+  }
+
+  /** Solo la cabecera del token, para las peticiones de escritura sin cuerpo. */
+  private authHeaders(): HttpHeaders {
     const token = this.writeToken.token();
-    if (token) headers = headers.set('Authorization', `Bearer ${token}`);
-    return headers;
+    return token ? new HttpHeaders({ Authorization: `Bearer ${token}` }) : new HttpHeaders();
   }
 
   private readonly fail = (err: unknown): Observable<never> => throwError(() => toApiError(err));

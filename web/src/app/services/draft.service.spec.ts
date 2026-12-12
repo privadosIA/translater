@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { CharacterDetail } from './api.types';
+import { CharacterApiService } from './character-api.service';
 import { DraftService } from './draft.service';
 
 const DETAIL: CharacterDetail = {
@@ -10,6 +11,7 @@ const DETAIL: CharacterDetail = {
   description: 'd',
   default_intensity: 1,
   tags: [],
+  origin: 'builtin',
   avatar: '',
   sources: [],
   preserve_case: true,
@@ -244,5 +246,157 @@ describe('DraftService', () => {
     const req = checkReq();
     TestBed.resetTestingModule();
     expect(req.cancelled).toBe(true);
+  });
+
+  describe('edición de un personaje existente', () => {
+    const PKG = { json: '{\n  "meta": {"id": "yoda"}\n}\n', etag: '"v1"' };
+    const putReq = (): TestRequest => http.expectOne('/api/characters/yoda');
+    const pkgReq = (): TestRequest => http.expectOne('/api/characters/yoda/package');
+
+    beforeEach(() => {
+      draft.configure({
+        save: (json, ifMatch) =>
+          TestBed.inject(CharacterApiService).update('yoda', json, ifMatch ?? undefined),
+        reload: () => TestBed.inject(CharacterApiService).package('yoda'),
+      });
+      draft.load(PKG);
+    });
+
+    it('carga el JSON exacto y la huella, sin poder guardar todavía', () => {
+      expect(draft.text()).toBe(PKG.json);
+      expect(draft.etag()).toBe('"v1"');
+      expect(draft.status()).toEqual({ kind: 'idle' });
+      expect(draft.canSave()).toBe(false);
+      expect(draft.conflict()).toBe(false);
+    });
+
+    it('guarda el texto exacto con la huella cargada y anota la nueva', () => {
+      draft.edit('{"nuevo": true}');
+      draft.check();
+      checkReq().flush({ valid: true });
+      draft.save();
+      expect(draft.saving()).toBe(true);
+      const req = putReq();
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toBe('{"nuevo": true}');
+      expect(req.request.headers.get('If-Match')).toBe('"v1"');
+      req.flush(DETAIL, { headers: { ETag: '"v2"' } });
+      expect(draft.saving()).toBe(false);
+      expect(draft.saved()).toEqual(DETAIL);
+      expect(draft.etag()).toBe('"v2"');
+      expect(draft.conflict()).toBe(false);
+    });
+
+    it('no guarda sin comprobar, y editar tras comprobar vuelve a desactivarlo', () => {
+      draft.save();
+      http.expectNone('/api/characters/yoda');
+      checkedValid('{"a":1}');
+      expect(draft.canSave()).toBe(true);
+      draft.edit('{"a":2}');
+      expect(draft.canSave()).toBe(false);
+    });
+
+    it('un error en meta.id se muestra con su ruta y no da el cambio por hecho', () => {
+      checkedValid('{"meta":{"id":"vader"}}');
+      draft.save();
+      const details = [{ file: 'entrada', path: 'meta.id', message: 'no coincide con el personaje que se modifica ("yoda")' }];
+      putReq().flush(errorBody('invalid_character', 'el paquete no es válido', details), { status: 422, statusText: 'Unprocessable Entity' });
+      expect(draft.status()).toEqual({ kind: 'invalid', errors: details });
+      expect(draft.text()).toBe('{"meta":{"id":"vader"}}');
+      expect(draft.saved()).toBeNull();
+      expect(draft.conflict()).toBe(false);
+    });
+
+    describe('conflicto de edición', () => {
+      /** Edita, comprueba, guarda y recibe un 412. */
+      function conflicting(text = '{"mio": 1}') {
+        checkedValid(text);
+        draft.save();
+        putReq().flush(errorBody('precondition_failed', 'ha cambiado'), { status: 412, statusText: 'Precondition Failed' });
+      }
+
+      it('un 412 marca el conflicto y conserva el texto, sin dar nada por guardado', () => {
+        conflicting();
+        expect(draft.conflict()).toBe(true);
+        expect(draft.text()).toBe('{"mio": 1}');
+        expect(draft.saved()).toBeNull();
+        expect(draft.saving()).toBe(false);
+        expect(draft.saveError()).toBeNull();
+        expect(draft.etag()).toBe('"v1"');
+      });
+
+      it('«Cargar la versión actual» sustituye el texto por el del servidor, con su huella nueva', () => {
+        conflicting();
+        draft.reloadCurrent();
+        expect(draft.reloading()).toBe(true);
+        expect(draft.canSave()).toBe(false);
+        pkgReq().flush('{"servidor": true}', { headers: { ETag: '"v9"' } });
+        expect(draft.reloading()).toBe(false);
+        expect(draft.text()).toBe('{"servidor": true}');
+        expect(draft.etag()).toBe('"v9"');
+        expect(draft.conflict()).toBe(false);
+        expect(draft.status()).toEqual({ kind: 'idle' });
+      });
+
+      it('si falla la recarga, se conserva el texto y el conflicto, y se explica el motivo', () => {
+        conflicting();
+        draft.reloadCurrent();
+        pkgReq().error(new ProgressEvent('error'), { status: 0 });
+        expect(draft.reloading()).toBe(false);
+        expect(draft.conflict()).toBe(true);
+        expect(draft.text()).toBe('{"mio": 1}');
+        expect(draft.saveError()).toContain('No se pudo conectar');
+      });
+
+      it('«Guardar de todos modos» envía el texto comprobado sin If-Match', () => {
+        conflicting();
+        draft.saveAnyway();
+        const req = putReq();
+        expect(req.request.body).toBe('{"mio": 1}');
+        expect(req.request.headers.has('If-Match')).toBe(false);
+        req.flush(DETAIL, { headers: { ETag: '"v3"' } });
+        expect(draft.saved()).toEqual(DETAIL);
+        expect(draft.etag()).toBe('"v3"');
+        expect(draft.conflict()).toBe(false);
+      });
+
+      it('«Guardar de todos modos» exige que el texto esté comprobado', () => {
+        conflicting();
+        draft.edit('{"mio": 2}');
+        draft.saveAnyway();
+        http.expectNone('/api/characters/yoda');
+        expect(draft.conflict()).toBe(true);
+      });
+
+      it('si «Guardar de todos modos» vuelve a fallar por otro motivo, se muestra y el texto sigue ahí', () => {
+        conflicting();
+        draft.saveAnyway();
+        putReq().flush(errorBody('read_only', 'solo lectura'), { status: 403, statusText: 'Forbidden' });
+        expect(draft.saveError()).toContain('solo lectura');
+        expect(draft.text()).toBe('{"mio": 1}');
+      });
+    });
+  });
+
+  describe('Añadir no cambia', () => {
+    it('sin configurar, guarda con create y sin If-Match ni huella', () => {
+      checkedValid('{"nuevo": 1}');
+      draft.save();
+      const req = createReq();
+      expect(req.request.method).toBe('POST');
+      expect(req.request.headers.has('If-Match')).toBe(false);
+      req.flush(DETAIL, { status: 201, statusText: 'Created' });
+      expect(draft.saved()).toEqual(DETAIL);
+      expect(draft.etag()).toBeNull();
+      expect(draft.conflict()).toBe(false);
+    });
+
+    it('un 412 (que Añadir nunca recibe) no se trata como conflicto de edición sin acción de recarga', () => {
+      checkedValid('{"nuevo": 1}');
+      draft.save();
+      createReq().flush(errorBody('id_in_use', 'ya existe'), { status: 409, statusText: 'Conflict' });
+      expect(draft.conflict()).toBe(false);
+      expect(draft.saveError()).toBeTruthy();
+    });
   });
 });

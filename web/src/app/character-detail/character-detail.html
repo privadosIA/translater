@@ -30,12 +30,43 @@
         @if (created) {
           <p class="created" role="status">Personaje añadido. Ya aparece en el listado.</p>
         }
+        @if (saved) {
+          <p class="created" role="status">Cambios guardados.</p>
+        }
+        @if (restored()) {
+          <p class="created" role="status">Original restaurado. El personaje vuelve a ser el de serie.</p>
+        }
         <article>
           <header class="header">
             <h1>{{ s.character.name }}</h1>
             <code class="id">{{ s.character.id }}</code>
+            <app-origin-badge [origin]="s.character.origin" />
           </header>
           <p class="description">{{ s.character.description }}</p>
+
+          <div class="actions" appAutoAnimate>
+            <a class="btn" [routerLink]="['/personajes', s.character.id, 'editar']">Editar</a>
+            @if (s.character.origin === 'modified' && !confirming()) {
+              <button type="button" class="btn secondary restore" (click)="askRestore()">Restaurar original</button>
+            }
+            @if (confirming()) {
+              <div class="confirm" role="alert">
+                <p>
+                  Se perderán los cambios: <strong>{{ s.character.name }}</strong> volverá a su versión de serie y la copia
+                  guardada en la carpeta de personajes se borrará.
+                </p>
+                <div class="confirm-actions">
+                  <button type="button" class="btn danger" [disabled]="restoring()" (click)="confirmRestore()">
+                    {{ restoring() ? 'Restaurando…' : 'Sí, restaurar original' }}
+                  </button>
+                  <button type="button" class="btn secondary" [disabled]="restoring()" (click)="cancelRestore()">Cancelar</button>
+                </div>
+              </div>
+            }
+          </div>
+          @if (restoreError(); as message) {
+            <p class="restore-error" role="alert">{{ message }}</p>
+          }
 
           <dl class="meta">
             <div>

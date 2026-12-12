@@ -12,6 +12,7 @@ const detail = (extra: Partial<Detail> = {}): Detail => ({
   description: 'Muletillas de Chiquito.',
   default_intensity: 3,
   tags: ['humor', 'españa'],
+  origin: 'builtin',
   avatar: '',
   sources: [],
   preserve_case: true,
@@ -201,10 +202,133 @@ describe('CharacterDetail', () => {
       expect(page.querySelector('h1')?.textContent).toBe('Yoda');
     });
 
+    it('al llegar desde una edición confirma «Cambios guardados»', async () => {
+      const page = await navigate({ saved: true });
+      expect(page.querySelector('.created')?.textContent).toContain('Cambios guardados');
+      expect(page.textContent).not.toContain('Personaje añadido');
+    });
+
     it('al llegar de otra forma no muestra la confirmación', async () => {
       const page = await navigate();
       expect(page.querySelector('.created')).toBeNull();
       expect(page.querySelector('h1')?.textContent).toBe('Yoda');
+    });
+  });
+
+  describe('origen y acciones', () => {
+    const buttons = () => Array.from(el().querySelectorAll('button')).map((b) => b.textContent?.trim());
+    const button = (text: string) => Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
+    const edit = () => Array.from(el().querySelectorAll('a.btn')).find((a) => a.textContent?.trim() === 'Editar') as HTMLAnchorElement | undefined;
+    const badge = () => el().querySelector('app-origin-badge .badge')?.textContent?.trim();
+
+    it.each([
+      ['builtin', 'De serie'],
+      ['custom', 'Creado por ti'],
+      ['modified', 'Modificado'],
+    ] as [Detail['origin'], string][])('un personaje %s lleva la etiqueta «%s»', async (origin, text) => {
+      await open('chiquito', detail({ origin }));
+      expect(badge()).toBe(text);
+    });
+
+    it.each(['builtin', 'custom', 'modified'] as const)(
+      'un personaje %s ofrece «Editar», que enlaza con su pantalla de edición',
+      async (origin) => {
+        await open('chiquito', detail({ origin }));
+        expect(edit()?.getAttribute('href')).toBe('/personajes/chiquito/editar');
+      },
+    );
+
+    it('«Restaurar original» solo aparece en los modificados', async () => {
+      await open('chiquito', detail({ origin: 'builtin' }));
+      expect(buttons()).not.toContain('Restaurar original');
+    });
+
+    it('un personaje creado por ti tampoco ofrece restaurar', async () => {
+      await open('chiquito', detail({ origin: 'custom' }));
+      expect(buttons()).not.toContain('Restaurar original');
+    });
+
+    describe('restaurar el original', () => {
+      beforeEach(async () => {
+        await open('chiquito', detail({ origin: 'modified' }));
+      });
+
+      const restoreReq = () => http.expectOne('/api/characters/chiquito/override');
+
+      it('pedir confirmación no envía nada y avisa de que se perderán los cambios', async () => {
+        expect(buttons()).toContain('Restaurar original');
+        button('Restaurar original').click();
+        await fixture.whenStable();
+        http.expectNone('/api/characters/chiquito/override');
+        const confirm = el().querySelector('.confirm')!;
+        expect(confirm.textContent).toContain('Se perderán los cambios');
+        expect(buttons()).toEqual(expect.arrayContaining(['Sí, restaurar original', 'Cancelar']));
+      });
+
+      it('cancelar no envía nada y el personaje sigue modificado', async () => {
+        button('Restaurar original').click();
+        await fixture.whenStable();
+        button('Cancelar').click();
+        await fixture.whenStable();
+        http.expectNone('/api/characters/chiquito/override');
+        expect(el().querySelector('.confirm')).toBeNull();
+        expect(badge()).toBe('Modificado');
+        expect(buttons()).toContain('Restaurar original');
+      });
+
+      it('confirmar envía la restauración y el detalle pasa a «De serie»', async () => {
+        button('Restaurar original').click();
+        await fixture.whenStable();
+        button('Sí, restaurar original').click();
+        await fixture.whenStable();
+        const req = restoreReq();
+        expect(req.request.method).toBe('DELETE');
+        req.flush(null, { status: 204, statusText: 'No Content' });
+        await fixture.whenStable();
+        // Se vuelve a pedir la ficha para mostrar el personaje como está ahora.
+        http.expectOne('/api/characters/chiquito').flush(detail({ origin: 'builtin' }));
+        await fixture.whenStable();
+        expect(badge()).toBe('De serie');
+        expect(buttons()).not.toContain('Restaurar original');
+        expect(el().querySelector('.created')?.textContent).toContain('Original restaurado');
+      });
+
+      it('mientras se restaura, los botones se desactivan', async () => {
+        button('Restaurar original').click();
+        await fixture.whenStable();
+        button('Sí, restaurar original').click();
+        await fixture.whenStable();
+        expect(button('Restaurando').disabled).toBe(true);
+        expect(button('Cancelar').disabled).toBe(true);
+        restoreReq().flush(null, { status: 204, statusText: 'No Content' });
+        await fixture.whenStable();
+        http.expectOne('/api/characters/chiquito').flush(detail({ origin: 'builtin' }));
+      });
+
+      it('si falla, muestra el motivo y el personaje sigue modificado', async () => {
+        button('Restaurar original').click();
+        await fixture.whenStable();
+        button('Sí, restaurar original').click();
+        await fixture.whenStable();
+        restoreReq().flush({ error: { code: 'unauthorized', message: 'falta el token' } }, { status: 401, statusText: 'Unauthorized' });
+        await fixture.whenStable();
+        expect(el().querySelector('.restore-error')?.textContent).toContain('Token de escritura');
+        expect(badge()).toBe('Modificado');
+        expect(el().querySelector('.confirm')).toBeNull();
+        expect(buttons()).toContain('Restaurar original');
+        http.expectNone('/api/characters/chiquito');
+      });
+
+      it('un error de red al restaurar también se explica', async () => {
+        button('Restaurar original').click();
+        await fixture.whenStable();
+        button('Sí, restaurar original').click();
+        await fixture.whenStable();
+        restoreReq().error(new ProgressEvent('error'), { status: 0 });
+        await fixture.whenStable();
+        expect(el().querySelector('.restore-error')?.textContent).toContain('No se pudo conectar');
+        expect(badge()).toBe('Modificado');
+      });
     });
   });
 });

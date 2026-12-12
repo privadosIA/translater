@@ -1,6 +1,6 @@
 # Interfaz web
 
-Interfaz Angular para **comprobar** y **añadir** personajes del traductor. Habla
+Interfaz Angular para **comprobar**, **añadir** y **modificar** personajes del traductor. Habla
 con la API HTTP del servidor Go (ver [docs/api.md](../docs/api.md)) y no copia
 ninguna regla de validación: la fuente única es el paquete Go `character`.
 
@@ -61,6 +61,13 @@ TRANSLATER_ADMIN_TOKEN=un-token-de-16-o-mas-caracteres go run ./cmd/api -dir ./m
 npm start
 ```
 
-Abre http://localhost:4200. Listar y ver el detalle no piden token; para **Comprobar** y
-**Añadir** escribe el mismo token en el campo «Token de escritura» de la cabecera. Sin
+Abre http://localhost:4200. Listar y ver el detalle no piden token; para **Comprobar**,
+**Añadir**, **Editar** y **Restaurar original** escribe el mismo token en el campo «Token de escritura» de la cabecera. Sin
 token, o si el servidor no lo tiene configurado, la interfaz explica qué falta.
+
+En el detalle de un personaje, **Editar** abre su JSON exacto, que se comprueba y se
+guarda enviando la huella (`If-Match`) con la que se abrió: si otra persona lo guardó
+antes, la interfaz avisa y ofrece cargar la versión actual o guardar de todos modos.
+Un personaje de serie no se reescribe: se guarda una copia en la carpeta que lo
+sustituye (etiqueta «Modificado») y **Restaurar original**, con confirmación dentro de
+la página, la borra.

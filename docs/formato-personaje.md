@@ -156,3 +156,14 @@ JavaScript:
 Los personajes de serie viven en `characters/` y se incluyen en el binario. Para
 cargar otros desde una carpeta externa, coloca allí tus archivos `*.json` (solo
 se leen los de la raíz de la carpeta, no los de subcarpetas).
+
+## Modificar un personaje de serie
+
+Un personaje de serie no se puede editar en su sitio (va dentro del binario), pero
+se puede **sustituir**: un archivo de la carpeta externa con el mismo `meta.id` que
+uno de serie gana al de serie, tanto en la CLI (`-dir`) como en el servidor. El
+original no se toca: borrar ese archivo (o «Restaurar original» en la interfaz)
+devuelve el personaje a su versión de serie. Lo que no se admite es repetir un `id`
+dentro de la propia carpeta (dos archivos con el mismo `meta.id`): sigue siendo un
+error.
+

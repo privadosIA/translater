@@ -171,3 +171,23 @@ func TestEmptyStdin(t *testing.T) {
 		t.Errorf("código %d, stdout %q", code, out)
 	}
 }
+
+func TestCopyOfASeriesCharacterInTheFolderIsUsed(t *testing.T) {
+	dir := t.TempDir()
+	data := `{"schema_version": 1, "meta": {"id": "chiquito", "name": "Copia", "description": "d", "default_intensity": 1}, "direct_map": {"hola": "zzzcopia"}}`
+	if err := os.WriteFile(filepath.Join(dir, "chiquito.json"), []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errOut := exec([]string{"-dir", dir, "-character", "chiquito", "-intensity", "1", "-seed", "1", "hola"}, "")
+	if code != 0 || errOut != "" {
+		t.Fatalf("código %d, stderr %q", code, errOut)
+	}
+	if !strings.Contains(out, "zzzcopia") {
+		t.Errorf("debería traducir con la copia de la carpeta y no con la de serie: %q", out)
+	}
+
+	_, list, _ := exec([]string{"-dir", dir, "-list"}, "")
+	if strings.Count(list, "chiquito\t") != 1 || !strings.Contains(list, "chiquito\tCopia") {
+		t.Errorf("el listado debe mostrar chiquito una sola vez, con el nombre de la copia: %q", list)
+	}
+}
