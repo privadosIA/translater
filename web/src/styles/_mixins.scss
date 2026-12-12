@@ -1,0 +1,34 @@
+// Mixins compartidos. Se usan con `@use 'mixins' as m;` (src/styles está en includePaths).
+
+// Microinteracción de una tarjeta o botón: se eleva un poco al pasar el ratón y
+// se hunde al pulsar. Las transiciones usan la curva con efecto muelle.
+@mixin interactive($lift: -2px) {
+  transition:
+    transform var(--dur) var(--ease-spring),
+    box-shadow var(--dur) var(--ease-spring),
+    background-color var(--dur-fast) ease-out,
+    border-color var(--dur-fast) ease-out;
+
+  &:hover:not(:disabled) {
+    transform: translateY($lift);
+    box-shadow: var(--shadow-md);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+// Texto visible solo para lectores de pantalla.
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
