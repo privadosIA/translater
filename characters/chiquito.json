@@ -7,7 +7,10 @@
     "default_intensity": 3,
     "tags": ["humor", "españa"],
     "sources": [
-      "Muletillas y palabras deformadas contrastadas con https://github.com/jdvivar/chiquito-ipsum-api (MIT), https://github.com/javism/gr-chiquito-ipsum-generator y https://github.com/webreactiva-devs/chiquito-api-openspec. No se copian sus textos, solo expresiones sueltas que aparecen en las tres.",
+      "https://github.com/jdvivar/chiquito-ipsum-api",
+      "https://github.com/javism/gr-chiquito-ipsum-generator",
+      "https://github.com/webreactiva-devs/chiquito-api-openspec",
+      "Muletillas y palabras deformadas contrastadas con esos tres repositorios (el de jdvivar es MIT). No se copian sus textos, solo expresiones sueltas que aparecen en las tres.",
       "Los emparejamientos de direct_map, las reglas regex y los inyectores son decisiones de estilo propias, no proceden de ninguna fuente."
     ]
   },

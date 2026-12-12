@@ -16,6 +16,7 @@ npm install
 
 | Comando | Qué hace |
 |---|---|
+| `npm start` | Servidor de desarrollo en http://localhost:4200. Reenvía `/api` al servidor Go en `127.0.0.1:8080` (`proxy.conf.json`), así que arráncalo antes. |
 | `npm run build` | Compila la aplicación en `dist/web`. |
 | `npm test` | Tests de componentes y servicios (Vitest). Añade `-- --watch=false` para una sola pasada. |
 | `npm run check:conventions` | Comprueba las convenciones de abajo. Debe pasar siempre. |
@@ -48,3 +49,18 @@ comprobador avisa para que valores moverlo.
 Todo el aspecto sale de los tokens de `src/styles.scss` (paleta tintada con acento
 ámbar, tema claro y oscuro, tipografía Plus Jakarta Sans y Geist autoalojadas). Las
 reglas de animación están en el [CLAUDE.md](../CLAUDE.md) de la raíz.
+
+## Probarla con la API real
+
+```sh
+# En la raíz del repositorio: el servidor Go, con un token para poder comprobar y añadir
+mkdir -p mis-personajes
+TRANSLATER_ADMIN_TOKEN=un-token-de-16-o-mas-caracteres go run ./cmd/api -dir ./mis-personajes
+
+# En web/: la interfaz
+npm start
+```
+
+Abre http://localhost:4200. Listar y ver el detalle no piden token; para **Comprobar** y
+**Añadir** escribe el mismo token en el campo «Token de escritura» de la cabecera. Sin
+token, o si el servidor no lo tiene configurado, la interfaz explica qué falta.

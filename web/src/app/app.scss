@@ -93,6 +93,11 @@
 }
 
 @media (max-width: 40rem) {
+  // En pantallas pequeñas la cabecera (con el campo del token) ocuparía demasiado: no se fija.
+  .header {
+    position: static;
+  }
+
   .nav {
     order: 3;
     flex-basis: 100%;
