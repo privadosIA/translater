@@ -104,3 +104,37 @@ correos, los números y lo traducido por el diccionario. Si una regla hace
 desaparecer alguno de ellos, la traducción **falla** con un error que nombra la
 regla (`ErrRuleDroppedText`) en lugar de perder texto en silencio. Para conservar
 el texto, captúralo y devuélvelo: `^(.*)$` con `${1}!`.
+
+## Inyectores de estilo
+
+Es la última etapa: añade textos de `injectors.prefix`, `middle` y `suffix`. Cuántos
+y dónde depende de la intensidad.
+
+| Nivel | Se decide por | `prefix` | `suffix` | `middle` |
+|---|---|---|---|---|
+| 1 | texto entero; **como máximo un** inyector | 0,5 de insertar algo; el tipo (`prefix` o `suffix`) se elige al azar | | nunca |
+| 2 | texto entero | 0,4 (a la primera frase) | 0,4 (a la última) | nunca |
+| 3 | cada frase | 0,25 | 0,35 | hasta 1, con 0,3 |
+| 4 | cada frase | 0,4 | 0,5 | hasta 1, con 0,6 |
+| 5 | cada frase | 0,6 | 0,7 | hasta 2, con 0,6 cada uno |
+
+El número esperado de inyectores por frase crece en cada nivel (0,5; 0,8; 0,9; 1,5
+y 2,5 con las tres listas rellenas). Si una lista falta o está vacía, ese tipo no
+se inserta nunca y su probabilidad **no** se reparte entre los demás.
+
+### Dónde va cada uno
+
+- **`prefix`** va al principio de la frase. Si no termina en `.`, `!`, `?` o `…`,
+  la inicial del texto original pasa a minúscula (`Mira, fistro, quiero pan.`),
+  salvo con `preserve_case: false` o si es una sigla. Si cierra frase
+  (`¡Diodenoo!`), la inicial se conserva (`¡Diodenoo! Quiero pan.`).
+- **`suffix`** va al final de la frase. Si no termina en signo de cierre, entra
+  **antes** de la puntuación final (`Quiero pan, fistro.`); si lo tiene, va
+  **después**, separado por un espacio (`Quiero pan. ¡Diodenoo!`).
+- **`middle`** va entre dos palabras de la misma frase separadas solo por
+  espacios: nunca al principio ni al final, nunca tras una coma ni dentro de una
+  expresión sustituida o de una URL, un correo o un número. Una frase de una sola
+  palabra no lleva `middle`.
+
+Los textos de los inyectores admiten comodines (`{apelativo}`) y llaves literales
+(`{{`, `}}`), igual que `direct_map`.

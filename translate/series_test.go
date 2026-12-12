@@ -1,0 +1,221 @@
+package translate_test
+
+import (
+	"strings"
+	"sync"
+	"testing"
+	"unicode/utf8"
+
+	translater "github.com/privadosIA/translater"
+	"github.com/privadosIA/translater/character"
+	"github.com/privadosIA/translater/translate"
+)
+
+var (
+	seriesOnce sync.Once
+	series     map[string]*translate.Translator
+	seriesErr  error
+)
+
+// seriesTranslator devuelve el traductor de un paquete de serie.
+func seriesTranslator(tb testing.TB, id string) *translate.Translator {
+	tb.Helper()
+	seriesOnce.Do(func() {
+		cat, err := character.Load(character.Source{Name: "embebido", FS: translater.Characters()})
+		if err != nil {
+			seriesErr = err
+			return
+		}
+		series = make(map[string]*translate.Translator)
+		for _, c := range cat.List() {
+			tr, err := translate.New(c)
+			if err != nil {
+				seriesErr = err
+				return
+			}
+			series[c.Meta.ID] = tr
+		}
+	})
+	if seriesErr != nil {
+		tb.Fatalf("paquetes de serie: %v", seriesErr)
+	}
+	tr, ok := series[id]
+	if !ok {
+		tb.Fatalf("no hay paquete de serie %q", id)
+	}
+	return tr
+}
+
+func u64(n uint64) *uint64 { return &n }
+
+const sampleText = "Hola amigo, no puedo ir. ¿Vienes mañana? Gracias, por favor. ¡Adiós!"
+
+// Casos dorados: traducción de sampleText con la semilla 1. Si cambia el orden
+// de los sorteos o un paquete, estos resultados cambian: revísalos antes de
+// actualizarlos.
+var golden = []struct {
+	id        string
+	intensity int
+	want      string
+}{
+	{"chiquito", 1, "Pecador pecador, no puedor ir. ¿Vienes mañana? Gracias, por favor. ¡Hasta luego, Lucas, pecador!"},
+	{"chiquito", 3, "Pecador pecador, no puedor ir. Ese que llega ¿vienes mañanaa? Gracias, pecador, por jarl favoor. ¡Quietooor! ¡Hasta luego, Lucas! ¡Condemor!"},
+	{"chiquito", 5, "Pecador pecador, no puedor de la pradera ir. ¡Quietooor! ¿Vienes de la pradera mañanaa, jarl? ¡Condemor! Gracias, pecador, por pecador de la pradera favoor. Ese pedazo de pecador ¡hasta luego, Lucas!"},
+	{"eugenio", 1, "Hola noi, no puedo ir. ¿Vienes mañana? Gràcies, por favor. ¡Adiós! ¿eh?"},
+	{"eugenio", 3, "Hola noi, no puedo ir, i així. ¿Vienes eh mañana, mira? Gràcies, por favor, i va i diu. ¡Adiós! ¿eh?"},
+	{"eugenio", 5, "Hola noi, no puedo ir, i així. ¿Vienes eh mañana, mira? ¿eh? Escolta, gràcies, por xato favor. ¿eh? ¡Adiós!"},
+	{"klingon", 1, "nuqneH jup, ghobe' puedo ir. ¿Vienes mañana? Gracias. ¡Adiós, majQa'!"},
+	{"klingon", 3, "HoD, nuqneH jup, ghobe' puedo ir. ¿Vienes mañana? HoD, Gracias. ¡Adiós! jup, Heghlu'meH QaQ jajvam, majQa'!"},
+	{"klingon", 5, "nuqneH. nuqneH jup, ghobe' puedo ir. ¿Vienes SuvwI' mañana, Qu'vatlh, majQa'? Gracias. Qapla'! SuvwI', ¡Adiós! Heghlu'meH HoD QaQ nuch jajvam!"},
+}
+
+func TestGoldenSeriesPackages(t *testing.T) {
+	for _, g := range golden {
+		t.Run(g.id, func(t *testing.T) {
+			tr := seriesTranslator(t, g.id)
+			got, err := tr.Translate(sampleText, translate.Options{Intensity: g.intensity, Seed: u64(1)})
+			if err != nil {
+				t.Fatalf("intensidad %d: %v", g.intensity, err)
+			}
+			if got != g.want {
+				t.Errorf("intensidad %d:\n got: %q\nwant: %q", g.intensity, got, g.want)
+			}
+		})
+	}
+}
+
+func TestSeriesPackagesTranslateAtEveryIntensity(t *testing.T) {
+	texts := []string{
+		sampleText,
+		"",
+		"Hola",
+		"Mira https://example.org/hola y escribe a ana@example.org, son 100 euros.",
+		"Primera línea.\nSegunda línea\r\nTercera.",
+		"¡¡¡NO PUEDO!!! ¿Cómo? ...vale… Sr. López dijo \"adiós.\"",
+		"   ",
+		"ñandú, árbol, über",
+	}
+	for _, id := range []string{"chiquito", "eugenio", "klingon"} {
+		tr := seriesTranslator(t, id)
+		for level := 1; level <= 5; level++ {
+			for _, text := range texts {
+				for s := uint64(0); s < 20; s++ {
+					got, err := tr.Translate(text, translate.Options{Intensity: level, Seed: u64(s)})
+					if err != nil {
+						t.Fatalf("%s/%d semilla %d con %q: %v", id, level, s, text, err)
+					}
+					if !utf8.ValidString(got) {
+						t.Fatalf("%s/%d: salida no válida UTF-8 para %q: %q", id, level, text, got)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestKlingonKeepsItsCapitalization(t *testing.T) {
+	tr := seriesTranslator(t, "klingon")
+	for level := 1; level <= 5; level++ {
+		for s := uint64(0); s < 100; s++ {
+			for _, in := range []string{"Sí, hola amigo", "SÍ, HOLA AMIGO", "sí, hola amigo"} {
+				got, err := tr.Translate(in, translate.Options{Intensity: level, Seed: u64(s)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, word := range []string{"HIja'", "nuqneH", "jup"} {
+					if !strings.Contains(got, word) {
+						t.Fatalf("nivel %d, semilla %d, %q: falta %q exacta en %q", level, s, in, word, got)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestChiquitoAdaptsCapitalization(t *testing.T) {
+	tr := seriesTranslator(t, "chiquito")
+	// A intensidad 1 no hay reglas y casi nunca hay inyectores: se mira el reemplazo léxico.
+	for s := uint64(0); s < 50; s++ {
+		got, err := tr.Translate("ADIÓS", translate.Options{Intensity: 1, Seed: u64(s)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(got, "HASTA LUEGO, LUCAS") {
+			t.Fatalf("semilla %d: %q no está en mayúsculas", s, got)
+		}
+	}
+}
+
+func TestConcurrentTranslationsAreRaceFree(t *testing.T) {
+	tr := seriesTranslator(t, "chiquito")
+	want := make([]string, 8)
+	for i := range want {
+		want[i], _ = tr.Translate(sampleText, translate.Options{Intensity: 5, Seed: u64(uint64(i))})
+	}
+	var wg sync.WaitGroup
+	for i := range want {
+		for rep := 0; rep < 10; rep++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				got, err := tr.Translate(sampleText, translate.Options{Intensity: 5, Seed: u64(uint64(i))})
+				if err != nil || got != want[i] {
+					t.Errorf("semilla %d: %q, %v; quería %q", i, got, err, want[i])
+				}
+			}()
+		}
+	}
+	wg.Wait()
+}
+
+func TestDifferentSeedsGiveDifferentResults(t *testing.T) {
+	tr := seriesTranslator(t, "chiquito")
+	seen := map[string]bool{}
+	for s := uint64(0); s < 50; s++ {
+		got, _ := tr.Translate(sampleText, translate.Options{Intensity: 5, Seed: u64(s)})
+		seen[got] = true
+	}
+	if len(seen) < 2 {
+		t.Error("50 semillas distintas deberían dar al menos dos resultados distintos")
+	}
+
+	seen = map[string]bool{}
+	for i := 0; i < 50; i++ {
+		got, _ := tr.Translate(sampleText, translate.Options{Intensity: 5})
+		seen[got] = true
+	}
+	if len(seen) < 2 {
+		t.Error("50 traducciones sin semilla deberían dar al menos dos resultados distintos")
+	}
+}
+
+func FuzzTranslate(f *testing.F) {
+	for _, s := range []string{
+		sampleText, "", " ", "\n", "¿?", "...", "a.b", "https://x.org.", "a@b.es", "123,45",
+		"Hola. Adiós.", "no puedo", "ñ\u0301", "\U000F0001", "{a}", "$1", "x\r\ny",
+	} {
+		f.Add(s, 3, uint64(1))
+	}
+	f.Fuzz(func(t *testing.T, text string, intensity int, s uint64) {
+		for _, id := range []string{"chiquito", "eugenio", "klingon"} {
+			tr := seriesTranslator(t, id)
+			opts := translate.Options{Intensity: intensity%7 - 1, Seed: &s}
+			got, err := tr.Translate(text, opts)
+			if err != nil {
+				return // intensidad inválida o texto con marcadores: error esperado
+			}
+			if !utf8.ValidString(text) {
+				continue
+			}
+			for _, c := range got {
+				if c >= 0xF0000 && c <= 0xFFFFD {
+					t.Fatalf("%s: un marcador interno se ha filtrado a la salida %q", id, got)
+				}
+			}
+			again, err := tr.Translate(text, opts)
+			if err != nil || again != got {
+				t.Fatalf("%s: la misma semilla dio %q y luego %q (%v)", id, got, again, err)
+			}
+		}
+	})
+}

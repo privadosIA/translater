@@ -39,6 +39,7 @@ type Translator struct {
 	lex  *lexIndex
 	// rules son las reglas regex, en el orden del paquete.
 	rules []compiledRule
+	inj   *injectorSet
 }
 
 // New prepara un traductor para el personaje. Devuelve un error si sus
@@ -57,7 +58,11 @@ func New(c *character.Character) (*Translator, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Translator{char: c, tpl: tpl, lex: lex, rules: rules}, nil
+	inj, err := compileInjectors(c, tpl)
+	if err != nil {
+		return nil, err
+	}
+	return &Translator{char: c, tpl: tpl, lex: lex, rules: rules, inj: inj}, nil
 }
 
 // Translate devuelve text transformado al estilo del personaje.
@@ -88,6 +93,7 @@ func (t *Translator) Translate(text string, opts Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	text = r.inject(text)
 	return r.restore(text), nil
 }
 

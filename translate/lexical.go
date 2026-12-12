@@ -145,6 +145,7 @@ func (r *run) lexical(s string) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		r.spans[mk-markerFirst].lexical = true
 		b.WriteString(s[last:start])
 		b.WriteRune(mk)
 		last = end

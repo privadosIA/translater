@@ -22,6 +22,8 @@ func isMarker(r rune) bool { return r >= markerFirst && r <= markerLast }
 // span es el texto que esconde un marcador.
 type span struct {
 	text string
+	// lexical indica que viene del reemplazo léxico y no es texto protegido.
+	lexical bool
 	// lowerFirst pide pasar a minúscula su primera letra al restaurarlo, porque
 	// un prefijo de inyector no cierra la frase.
 	lowerFirst bool

@@ -63,8 +63,8 @@
     },
     {
       "name": "gracias-con-apelativo",
-      "pattern": "(?i)\\bgracias\\b",
-      "replace": "gracias, {apelativo}",
+      "pattern": "(?i)\\b(g)racias\\b",
+      "replace": "${1}racias, {apelativo}",
       "min_intensity": 2
     },
     {
