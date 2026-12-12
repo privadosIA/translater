@@ -66,6 +66,9 @@ var golden = []struct {
 	{"eugenio", 5, "Saben aquel que diu... Hola amigo... La mare de déu, no la mare de déu puedo coi ir, yo solo me río cuando cobro. Coi, ¿vienes mañana, nen? Carai, gracias, por carai favor, hosti tu. ¡Adiós, yo solo me río cuando cobro!"},
 	{"klingon", 1, "nuqneH jup, ghobe' puedo ir. ¿Vienes mañana? Gracias. ¡Adiós, majQa'!"},
 	{"klingon", 3, "HoD, nuqneH jup, ghobe' puedo ir. ¿Vienes mañana? HoD, Gracias. ¡Adiós! jup, Heghlu'meH QaQ jajvam, majQa'!"},
+	{"yoda", 1, "Hola amigo, no puedo ir. ¿Vienes mañana? Gracias, por favor. ¡Adiós! Hmm, hmm."},
+	{"yoda", 3, "Hola amigo, no puedo ir. Hmm, hmm. ¿Vienes mañana? Hmm, hmm. Gracias, por favor. Hmm. ¡Adiós!"},
+	{"yoda", 5, "Hola amigo, no puedo ir. Hmm, hmm. ¿Vienes mañana? Hmm, hmm. Gracias, por favor. Hmm. ¡Adiós!"},
 	{"klingon", 5, "nuqneH. nuqneH jup, ghobe' puedo ir. ¿Vienes SuvwI' mañana, Qu'vatlh, majQa'? Gracias. Qapla'! SuvwI', ¡Adiós! Heghlu'meH HoD QaQ nuch jajvam!"},
 }
 
@@ -95,7 +98,7 @@ func TestSeriesPackagesTranslateAtEveryIntensity(t *testing.T) {
 		"   ",
 		"ñandú, árbol, über",
 	}
-	for _, id := range []string{"chiquito", "eugenio", "klingon"} {
+	for _, id := range []string{"chiquito", "eugenio", "klingon", "yoda"} {
 		tr := seriesTranslator(t, id)
 		for level := 1; level <= 5; level++ {
 			for _, text := range texts {
@@ -218,4 +221,70 @@ func FuzzTranslate(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestYodaPutsTheComplementBeforeTheVerb(t *testing.T) {
+	tr := seriesTranslator(t, "yoda")
+	// Con intensidad 2 las reglas de orden se aplican siempre y los inyectores solo
+	// añaden un «Hmm» al final: se mira el principio de la frase.
+	tests := []struct{ in, want string }{
+		{"Tú eres fuerte.", "Hmm, fuerte eres."},
+		{"Eres fuerte.", "Hmm, fuerte eres."},
+		{"ERES FUERTE.", "Hmm, FUERTE eres."},
+		{"Quiero un café.", "Hmm, un café quiero."},
+		{"Yo voy al mercado.", "Hmm, al mercado voy."},
+		{"Es poderosa la Fuerza.", "Hmm, poderosa la Fuerza es."},
+		{"Tengo miedo!", "Hmm, miedo tengo!"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			for s := uint64(0); s < 30; s++ {
+				got, err := tr.Translate(tt.in, translate.Options{Intensity: 2, Seed: u64(s)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !strings.HasPrefix(got, tt.want) {
+					t.Fatalf("semilla %d: %q → %q, quería que empezara por %q", s, tt.in, got, tt.want)
+				}
+			}
+		})
+	}
+}
+
+func TestYodaLeavesWhatItCannotReorderAlone(t *testing.T) {
+	tr := seriesTranslator(t, "yoda")
+	// Frases con comas, preguntas, conjunciones o sujetos largos: no se tocan (solo puede
+	// añadirse el «Hmm» final de los inyectores).
+	for _, in := range []string{
+		"Tengo mucho trabajo y estoy cansado.",
+		"Vas a la escuela y trabajas.",
+		"Eres muy sabio, joven amigo.",
+		"¿Eres fuerte?",
+		"La casa es grande.",
+		"No puedo ir hoy.",
+		"Hola",
+	} {
+		for s := uint64(0); s < 30; s++ {
+			got, err := tr.Translate(in, translate.Options{Intensity: 3, Seed: u64(s)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasPrefix(got, in) {
+				t.Fatalf("semilla %d: %q se ha reordenado: %q", s, in, got)
+			}
+		}
+	}
+}
+
+func TestYodaAtIntensityOneOnlyAddsHmm(t *testing.T) {
+	tr := seriesTranslator(t, "yoda")
+	for s := uint64(0); s < 50; s++ {
+		got, err := tr.Translate("Tú eres fuerte.", translate.Options{Intensity: 1, Seed: u64(s)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(got, "Tú eres fuerte.") {
+			t.Fatalf("a intensidad 1 no se reordena: %q", got)
+		}
+	}
 }

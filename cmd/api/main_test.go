@@ -228,7 +228,7 @@ func TestInvalidPackInFolderRefusesToStart(t *testing.T) {
 
 func TestDuplicateIDInsideTheFolderRefusesToStart(t *testing.T) {
 	dir := t.TempDir()
-	pack := `{"schema_version": 1, "meta": {"id": "yoda", "name": "Y", "description": "d", "default_intensity": 1}}`
+	pack := `{"schema_version": 1, "meta": {"id": "vader", "name": "Y", "description": "d", "default_intensity": 1}}`
 	os.WriteFile(filepath.Join(dir, "uno.json"), []byte(pack), 0o644)
 	os.WriteFile(filepath.Join(dir, "dos.json"), []byte(pack), 0o644)
 
@@ -247,7 +247,7 @@ func TestDuplicateIDInsideTheFolderRefusesToStart(t *testing.T) {
 func TestFullFlowAndPersistenceAcrossRestart(t *testing.T) {
 	dir := t.TempDir()
 	getenv := env("TRANSLATER_ADMIN_TOKEN", token)
-	pack := `{"schema_version": 1, "meta": {"id": "yoda", "name": "Yoda", "description": "d", "default_intensity": 1}, "direct_map": {"hola": "jarl"}}`
+	pack := `{"schema_version": 1, "meta": {"id": "vader", "name": "Vader", "description": "d", "default_intensity": 1}, "direct_map": {"hola": "jarl"}}`
 	auth := map[string]string{"Content-Type": "application/json", "Authorization": "Bearer " + token}
 
 	s := start(t, getenv, "-dir", dir)
@@ -257,7 +257,7 @@ func TestFullFlowAndPersistenceAcrossRestart(t *testing.T) {
 	if code, body := s.do(t, "POST", "/api/characters", pack, auth); code != http.StatusCreated {
 		t.Fatalf("crear: %d %s", code, body)
 	}
-	if code, body := s.do(t, "POST", "/api/translate", `{"character":"yoda","text":"hola","intensity":1,"seed":1}`,
+	if code, body := s.do(t, "POST", "/api/translate", `{"character":"vader","text":"hola","intensity":1,"seed":1}`,
 		map[string]string{"Content-Type": "application/json"}); code != 200 || !strings.Contains(strings.ToLower(body), "jarl") {
 		t.Fatalf("traducir: %d %s", code, body)
 	}
@@ -267,7 +267,7 @@ func TestFullFlowAndPersistenceAcrossRestart(t *testing.T) {
 
 	// Reiniciar con la misma carpeta: yoda sigue ahí.
 	s2 := start(t, getenv, "-dir", dir)
-	code, body := s2.do(t, "GET", "/api/characters/yoda", "", nil)
+	code, body := s2.do(t, "GET", "/api/characters/vader", "", nil)
 	if code != 200 {
 		t.Fatalf("tras reiniciar: %d %s", code, body)
 	}
@@ -275,7 +275,7 @@ func TestFullFlowAndPersistenceAcrossRestart(t *testing.T) {
 		ID string `json:"id"`
 	}
 	json.Unmarshal([]byte(body), &d)
-	if d.ID != "yoda" {
+	if d.ID != "vader" {
 		t.Errorf("detalle = %s", body)
 	}
 }
@@ -422,7 +422,7 @@ func TestFolderCopyOfASeriesCharacterReplacesIt(t *testing.T) {
 	if code, body := s.do(t, "GET", "/api/characters/chiquito", "", nil); code != 200 || !strings.Contains(body, `"name":"Copia"`) {
 		t.Errorf("detalle: %d %s", code, body)
 	}
-	if code, body := s.do(t, "GET", "/api/health", "", nil); code != 200 || !strings.Contains(body, `"characters":3`) {
+	if code, body := s.do(t, "GET", "/api/health", "", nil); code != 200 || !strings.Contains(body, `"characters":4`) {
 		t.Errorf("la copia no debe contarse dos veces: %d %s", code, body)
 	}
 }

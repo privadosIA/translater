@@ -74,7 +74,7 @@ func TestList(t *testing.T) {
 		t.Fatalf("código %d, stderr %q", code, errOut)
 	}
 	lines := strings.Split(strings.TrimSpace(out), "\n")
-	want := []string{"chiquito\tChiquito", "eugenio\tEugenio", "klingon\tKlingon"}
+	want := []string{"chiquito\tChiquito", "eugenio\tEugenio", "klingon\tKlingon", "yoda\tYoda"}
 	if len(lines) != len(want) {
 		t.Fatalf("líneas = %q", lines)
 	}
@@ -95,19 +95,19 @@ func writePack(t *testing.T, dir, name, meta string) {
 
 func TestCharacterFromDirectory(t *testing.T) {
 	dir := t.TempDir()
-	writePack(t, dir, "yoda.json", `{"id": "yoda", "name": "Yoda", "description": "d", "default_intensity": 1}`)
+	writePack(t, dir, "vader.json", `{"id": "vader", "name": "Vader", "description": "d", "default_intensity": 1}`)
 
-	code, out, errOut := exec([]string{"-dir", dir, "-character", "yoda", "-seed", "1", "-intensity", "1", "hola"}, "")
+	code, out, errOut := exec([]string{"-dir", dir, "-character", "vader", "-seed", "1", "-intensity", "1", "hola"}, "")
 	if code != 0 || errOut != "" {
 		t.Fatalf("código %d, stderr %q", code, errOut)
 	}
 	if !strings.Contains(out, "yo, hola") {
-		t.Errorf("no se tradujo con yoda: %q", out)
+		t.Errorf("no se tradujo con vader: %q", out)
 	}
 
 	_, list, _ := exec([]string{"-dir", dir, "-list"}, "")
-	if !strings.Contains(list, "yoda\tYoda") {
-		t.Errorf("el listado no incluye yoda: %q", list)
+	if !strings.Contains(list, "vader\tVader") {
+		t.Errorf("el listado no incluye vader: %q", list)
 	}
 }
 
@@ -135,7 +135,7 @@ func TestUsageErrors(t *testing.T) {
 		args []string
 		want []string // fragmentos de stderr
 	}{
-		{"personaje inexistente", []string{"-character", "no-existe", "hola"}, []string{"no-existe", "chiquito", "eugenio", "klingon"}},
+		{"personaje inexistente", []string{"-character", "no-existe", "hola"}, []string{"no-existe", "chiquito", "eugenio", "klingon", "yoda"}},
 		{"intensidad inválida", []string{"-character", "chiquito", "-intensity", "9", "hola"}, []string{"1 y 5"}},
 		{"falta el personaje", []string{"hola"}, []string{"-character", "uso"}},
 		{"opción desconocida", []string{"-nada"}, []string{"-nada"}},

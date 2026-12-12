@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "yoda",
+    "name": "Yoda",
+    "description": "Al estilo de Yoda (Star Wars): el complemento por delante y el verbo al final («Fuerte eres»), y su «Hmm» de duda y reflexión.",
+    "default_intensity": 3,
+    "tags": [
+      "ficción",
+      "star wars",
+      "sintaxis"
+    ],
+    "sources": [
+      "https://es.wikipedia.org/wiki/Yoda",
+      "https://en.wikipedia.org/wiki/Object%E2%80%93subject%E2%80%93verb_word_order",
+      "https://languagelog.ldc.upenn.edu/nll/?p=48360",
+      "De esas fuentes salen: que el orden objeto-sujeto-verbo es culturalmente reconocible por el modo de hablar de Yoda (Wikipedia, artículo sobre OSV); que sus frases en español llevan el verbo al final tras un complemento destacado y se abren con un «Hmm» de duda (Wikipedia en español, cita de El Imperio contraataca); y que los lingüistas discuten si el patrón es OSV estricto o una inversión del predicado (Language Log). No se copia ninguna réplica de las películas; los datos de Wikipedia se usan bajo CC BY-SA 4.0.",
+      "Ninguna fuente consultada describe con detalle la sintaxis de Yoda en español ni documenta su doblaje más allá de los nombres de los actores. Las reglas de este paquete son una simplificación de estilo propia: solo reordenan frases afirmativas cortas (hasta tres palabras tras el verbo, sin comas ni conjunciones) con un verbo copulativo o uno de uso muy frecuente, y quitan el pronombre sujeto. Los inyectores se limitan al «Hmm» documentado."
+    ]
+  },
+  "regex_rules": [
+    {
+      "name": "copula-soy",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?soy\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} soy${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "copula-eres",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?eres\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} eres${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "copula-es",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?es\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} es${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "copula-somos",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?somos\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} somos${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "copula-son",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?son\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} son${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "copula-estoy",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?estoy\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} estoy${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "copula-estás",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?estás\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} estás${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "copula-está",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?está\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} está${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "copula-están",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?están\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} están${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-tengo",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?tengo\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} tengo${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-tienes",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?tienes\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} tienes${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-tiene",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?tiene\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} tiene${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-quiero",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?quiero\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} quiero${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-quieres",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?quieres\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} quieres${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-necesito",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?necesito\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} necesito${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-necesitas",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?necesitas\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} necesitas${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-veo",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?veo\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} veo${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-ves",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?ves\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} ves${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-siento",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?siento\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} siento${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-sé",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?sé\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} sé${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-sabes",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?sabes\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} sabes${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-puedo",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?puedo\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} puedo${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-puedes",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?puedes\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} puedes${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-voy",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?voy\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} voy${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    },
+    {
+      "name": "verbo-al-final-vas",
+      "pattern": "(?i)^(?:(?:yo|tú|usted|él|ella|nosotros|nosotras|vosotros|ellos|ellas|ustedes)\\s+)?vas\\s+([^\\s,.;:!?¿¡]+(?:\\s+[^\\s,.;:!?¿¡]+){0,2})\\s*([.!?…]*)$",
+      "replace": "Hmm, ${1} vas${2}",
+      "scope": "sentence",
+      "min_intensity": 2
+    }
+  ],
+  "injectors": {
+    "suffix": [
+      "Hmm.",
+      "Hmm, hmm."
+    ]
+  }
+}

@@ -8,6 +8,14 @@ import (
 	"github.com/privadosIA/translater/character"
 )
 
+// unusedBlocks son los bloques que un paquete de serie deja vacíos a propósito.
+// Yoda es un personaje de sintaxis (reordena frases y añade «Hmm»): ninguna
+// fuente documenta un léxico ni categorías de palabras que ponerle, y no se
+// inventan para rellenar el bloque.
+var unusedBlocks = map[string]map[string]bool{
+	"yoda": {"direct_map": true, "wildcards": true},
+}
+
 func TestEmbeddedCharacters(t *testing.T) {
 	cat, err := character.Load(character.Source{Name: "embebido", FS: translater.Characters()})
 	if err != nil {
@@ -19,7 +27,7 @@ func TestEmbeddedCharacters(t *testing.T) {
 	for i, c := range list {
 		ids[i] = c.Meta.ID
 	}
-	for _, want := range []string{"chiquito", "eugenio", "klingon"} {
+	for _, want := range []string{"chiquito", "eugenio", "klingon", "yoda"} {
 		if !slices.Contains(ids, want) {
 			t.Errorf("falta %q en el catálogo: %v", want, ids)
 		}
@@ -28,7 +36,7 @@ func TestEmbeddedCharacters(t *testing.T) {
 		t.Errorf("el catálogo no está ordenado por id: %v", ids)
 	}
 
-	for _, id := range []string{"chiquito", "eugenio", "klingon"} {
+	for _, id := range []string{"chiquito", "eugenio", "klingon", "yoda"} {
 		t.Run(id, func(t *testing.T) {
 			c, ok := cat.Get(id)
 			if !ok {
@@ -50,8 +58,11 @@ func TestEmbeddedCharacters(t *testing.T) {
 				{"injectors", c.Injectors.Empty()},
 			}
 			for _, b := range blocks {
-				if b.empty {
+				if b.empty && !unusedBlocks[id][b.name] {
 					t.Errorf("el bloque %s está vacío", b.name)
+				}
+				if !b.empty && unusedBlocks[id][b.name] {
+					t.Errorf("el bloque %s ya no está vacío: quítalo de unusedBlocks", b.name)
 				}
 			}
 			for _, r := range c.RegexRules {

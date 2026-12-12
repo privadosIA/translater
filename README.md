@@ -10,6 +10,7 @@ añadir un personaje es añadir un archivo, sin tocar el motor.
 go run ./cmd/translate -list                                   # personajes disponibles
 go run ./cmd/translate -character chiquito -intensity 3 -seed 1 "Hola amigo, no puedo ir"
 echo "Sí, hola amigo" | go run ./cmd/translate -character klingon
+echo "Tú eres fuerte." | go run ./cmd/translate -character yoda -intensity 3
 go run ./cmd/translate -dir ./mis-personajes -character yoda "hola"   # JSON propios, sin recompilar
 ```
 
