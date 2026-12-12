@@ -176,7 +176,7 @@ describe('CharacterEdit', () => {
       expect(el().textContent).toContain('Personaje no encontrado');
       expect(el().textContent).toContain('nada');
       const back = Array.from(el().querySelectorAll('a')).find((a) => a.textContent?.includes('Volver al listado'));
-      expect(back?.getAttribute('href')).toBe('/');
+      expect(back?.getAttribute('href')).toBe('/personajes');
       expect(el().querySelector('textarea')).toBeNull();
     });
 

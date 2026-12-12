@@ -95,7 +95,7 @@ describe('CharacterDetail', () => {
     });
 
     it('enlaza de vuelta al listado', () => {
-      expect(el().querySelector('a.back')?.getAttribute('href')).toBe('/');
+      expect(el().querySelector('a.back')?.getAttribute('href')).toBe('/personajes');
     });
   });
 
@@ -127,7 +127,7 @@ describe('CharacterDetail', () => {
       await open('no-existe', { status: 404, body: { error: { code: 'not_found', message: 'personaje no encontrado' } } });
       expect(el().querySelector('h1')?.textContent).toBe('Personaje no encontrado');
       expect(el().querySelector('code')?.textContent).toBe('no-existe');
-      expect(Array.from(el().querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/', '/']);
+      expect(Array.from(el().querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/personajes', '/personajes']);
       expect(el().querySelector('[role="alert"]')).toBeNull();
     });
   });

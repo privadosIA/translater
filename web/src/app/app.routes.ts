@@ -4,6 +4,12 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    title: 'Traducir',
+    loadComponent: () => import('./translate-demo/translate-demo').then((m) => m.TranslateDemo),
+  },
+  {
+    path: 'personajes',
+    pathMatch: 'full',
     title: 'Personajes',
     loadComponent: () => import('./character-list/character-list').then((m) => m.CharacterList),
   },

@@ -1,0 +1,31 @@
+<section class="panel" [attr.aria-label]="title()">
+  <header class="head">
+    <h2>{{ title() }}</h2>
+    <p class="seed">
+      Semilla <code>{{ seed() }}</code>
+      @if (random()) {
+        <span class="hint">(elegida al azar: escríbela en «Semilla» para repetir esta comparación)</span>
+      } @else {
+        <span class="hint">(la que has fijado)</span>
+      }
+    </p>
+  </header>
+
+  @if (failures() > 0) {
+    <p class="partial" role="status">
+      {{ failures() === 1 ? 'Una traducción ha fallado' : failures() + ' traducciones han fallado' }}; las demás se muestran igualmente.
+    </p>
+  }
+
+  <ul class="rows" appAutoAnimate>
+    @for (row of rows(); track row.key) {
+      <li class="item">
+        @if (row.status === 'ok') {
+          <app-translation-card [label]="row.label" [text]="row.text" />
+        } @else {
+          <app-translation-card [label]="row.label" [error]="row.message" />
+        }
+      </li>
+    }
+  </ul>
+</section>

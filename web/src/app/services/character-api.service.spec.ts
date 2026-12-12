@@ -224,6 +224,57 @@ describe('CharacterApiService', () => {
     });
   });
 
+  describe('traducir', () => {
+    const RESULT = { character: 'chiquito', text: 'Pecador pecador…', intensity: 3, seed: 1 };
+
+    it('envía exactamente los valores dados y no lleva token', async () => {
+      token.set('secreto-0123456789');
+      const out = settle(api.translate({ character: 'chiquito', text: 'Hola amigo', intensity: 3, seed: 1 }));
+      const req = http.expectOne('/api/translate');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ character: 'chiquito', text: 'Hola amigo', intensity: 3, seed: 1 });
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush(RESULT);
+      expect(await out).toEqual({ ok: RESULT });
+    });
+
+    it('sin semilla no envía el campo seed, y la semilla 0 sí se envía', async () => {
+      let out = settle(api.translate({ character: 'chiquito', text: 'Hola', intensity: 2 }));
+      let req = http.expectOne('/api/translate');
+      expect('seed' in req.request.body).toBe(false);
+      req.flush({ character: 'chiquito', text: 'x', intensity: 2 });
+      expect(await out).toEqual({ ok: { character: 'chiquito', text: 'x', intensity: 2 } });
+
+      out = settle(api.translate({ character: 'chiquito', text: 'Hola', seed: 0 }));
+      req = http.expectOne('/api/translate');
+      expect(req.request.body).toEqual({ character: 'chiquito', text: 'Hola', seed: 0 });
+      expect('intensity' in req.request.body).toBe(false);
+      req.flush({ character: 'chiquito', text: 'x', intensity: 3, seed: 0 });
+      await out;
+    });
+
+    it.each([
+      [400, 'invalid_intensity', 'la intensidad debe estar entre 1 y 5 (hay 9)', 'Intensidad no válida'],
+      [400, 'invalid_text', 'el texto contiene un carácter reservado', 'Texto no válido'],
+      [422, 'translation_failed', 'la regla «mayusculas» eliminó texto protegido', 'regla «mayusculas»'],
+      [404, 'not_found', 'personaje no encontrado: "nada"', 'nada'],
+    ])('un %i %s se mapea a un ApiError con un mensaje claro', async (status, code, message, shown) => {
+      const out = settle(api.translate({ character: 'chiquito', text: 'x' }));
+      http.expectOne('/api/translate').flush(errorBody(code, message), { status, statusText: 'x' });
+      const r = (await out) as { err: ApiError };
+      expect(r.err).toMatchObject({ kind: 'http', status, code });
+      expect(friendlyMessage(r.err)).toContain(shown);
+    });
+
+    it('un error de red es un ApiError de red', async () => {
+      const out = settle(api.translate({ character: 'chiquito', text: 'x' }));
+      http.expectOne('/api/translate').error(new ProgressEvent('error'), { status: 0 });
+      const r = (await out) as { err: ApiError };
+      expect(r.err).toMatchObject({ kind: 'network', code: 'network' });
+      expect(friendlyMessage(r.err)).toContain('No se pudo conectar');
+    });
+  });
+
   describe('paquete', () => {
     it('devuelve el JSON exacto como texto y lee la huella de la cabecera ETag', async () => {
       const raw = '{\n\t"schema_version": 1,\n  "meta": {}\n}\n';

@@ -1,8 +1,21 @@
 # Interfaz web
 
-Interfaz Angular para **comprobar**, **añadir** y **modificar** personajes del traductor. Habla
+Interfaz Angular para **probar** el traductor y **comprobar**, **añadir** y **modificar** sus personajes. Habla
 con la API HTTP del servidor Go (ver [docs/api.md](../docs/api.md)) y no copia
 ninguna regla de validación: la fuente única es el paquete Go `character`.
+
+## Pantallas
+
+| Ruta | Qué hay |
+|---|---|
+| `/` | **Inicio (demo)**: escribe un texto, elige un personaje, la intensidad (1 a 5) y una semilla opcional, y pulsa «Traducir» (o `Ctrl+Enter`). También «Ver las 5 intensidades» y «Probar con todos los personajes», con la misma semilla para que la comparación sea justa (si no fijas ninguna, se elige una al azar y se muestra para poder repetirla). Al lado, el resumen del servidor y los accesos a editar, añadir y la documentación de la API. |
+| `/personajes` | Listado de personajes, con su origen. |
+| `/personajes/:id` | Detalle, con «Editar» y «Restaurar original». |
+| `/personajes/:id/editar` | Edición del JSON de un personaje. |
+| `/comprobar` | Comprobar un JSON sin guardarlo. |
+| `/anadir` | Añadir un personaje. |
+
+Traducir, comparar y el resumen no piden token.
 
 ## Requisitos
 
@@ -61,7 +74,7 @@ TRANSLATER_ADMIN_TOKEN=un-token-de-16-o-mas-caracteres go run ./cmd/api -dir ./m
 npm start
 ```
 
-Abre http://localhost:4200. Listar y ver el detalle no piden token; para **Comprobar**,
+Abre http://localhost:4200. La demo, el listado y el detalle no piden token; para **Comprobar**,
 **Añadir**, **Editar** y **Restaurar original** escribe el mismo token en el campo «Token de escritura» de la cabecera. Sin
 token, o si el servidor no lo tiene configurado, la interfaz explica qué falta.
 

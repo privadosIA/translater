@@ -67,3 +67,19 @@ export interface Health {
   writes_enabled: boolean;
   can_create: boolean;
 }
+
+/** Lo que se envía a `POST /api/translate`. `intensity` y `seed` son opcionales y, si faltan, no se envían. */
+export interface TranslateRequest {
+  character: string;
+  text: string;
+  intensity?: number;
+  seed?: number;
+}
+
+/** La traducción: `intensity` es la efectiva y `seed` solo viene si se envió. */
+export interface TranslateResult {
+  character: string;
+  text: string;
+  intensity: number;
+  seed?: number;
+}

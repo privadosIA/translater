@@ -1,0 +1,32 @@
+<nav class="shortcuts" aria-label="Accesos">
+  <h2>Personajes</h2>
+  <ul>
+    @if (character(); as c) {
+      <li>
+        <a class="shortcut" [routerLink]="['/personajes', c.id]">
+          <svg lucideUsers [size]="16" [strokeWidth]="1.75" aria-hidden="true"></svg>
+          Ver el detalle de {{ c.name }}
+        </a>
+      </li>
+      <li>
+        <a class="shortcut" [routerLink]="['/personajes', c.id, 'editar']">
+          <svg lucidePencil [size]="16" [strokeWidth]="1.75" aria-hidden="true"></svg>
+          Editar {{ c.name }}
+        </a>
+      </li>
+    }
+    <li>
+      <a class="shortcut" routerLink="/anadir">
+        <svg lucidePlus [size]="16" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        Añadir un personaje
+      </a>
+    </li>
+    <li>
+      <a class="shortcut" href="/api/docs" target="_blank" rel="noopener noreferrer">
+        <svg lucideBookOpen [size]="16" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        Documentación de la API
+        <svg lucideExternalLink [size]="14" [strokeWidth]="1.75" aria-hidden="true"></svg>
+      </a>
+    </li>
+  </ul>
+</nav>

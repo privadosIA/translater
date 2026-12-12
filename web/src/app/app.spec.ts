@@ -11,6 +11,7 @@ import { CharacterCheck } from './character-check/character-check';
 import { CharacterDetail } from './character-detail/character-detail';
 import { CharacterList } from './character-list/character-list';
 import { NotFound } from './not-found/not-found';
+import { TranslateDemo } from './translate-demo/translate-demo';
 
 describe('App', () => {
   beforeEach(() => {
@@ -24,7 +25,8 @@ describe('App', () => {
 
     const links = Array.from(el.querySelectorAll('nav a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
     expect(links).toEqual([
-      ['Listado', '/'],
+      ['Inicio', '/'],
+      ['Personajes', '/personajes'],
       ['Comprobar', '/comprobar'],
       ['Añadir', '/anadir'],
     ]);
@@ -32,6 +34,34 @@ describe('App', () => {
     expect(el.querySelector('app-token-field input[type="password"]')).not.toBeNull();
     expect(el.querySelector('main#contenido router-outlet')).not.toBeNull();
     expect(el.querySelector('a.skip')?.getAttribute('href')).toBe('#contenido');
+  });
+
+  const activeLinks = (fixture: { nativeElement: unknown }) =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a.active')).map((a) => a.textContent?.trim());
+
+  it('en el inicio está marcado «Inicio» y solo ese', async () => {
+    const harness = await RouterTestingHarness.create();
+    const fixture = TestBed.createComponent(App);
+    await harness.navigateByUrl('/');
+    await fixture.whenStable();
+    expect(activeLinks(fixture)).toEqual(['Inicio']);
+    expect((fixture.nativeElement as HTMLElement).querySelector('nav a.active')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('en el listado está marcado «Personajes» y solo ese', async () => {
+    const harness = await RouterTestingHarness.create();
+    const fixture = TestBed.createComponent(App);
+    await harness.navigateByUrl('/personajes');
+    await fixture.whenStable();
+    expect(activeLinks(fixture)).toEqual(['Personajes']);
+  });
+
+  it('en el detalle de un personaje sigue marcado «Personajes»', async () => {
+    const harness = await RouterTestingHarness.create();
+    const fixture = TestBed.createComponent(App);
+    await harness.navigateByUrl('/personajes/yoda');
+    await fixture.whenStable();
+    expect(activeLinks(fixture)).toEqual(['Personajes']);
   });
 
   it('marca la sección activa en la navegación', async () => {
@@ -54,7 +84,8 @@ describe('rutas', () => {
   });
 
   it.each([
-    ['/', CharacterList, 'Personajes'],
+    ['/', TranslateDemo, 'Traducir'],
+    ['/personajes', CharacterList, 'Personajes'],
     ['/personajes/yoda', CharacterDetail, 'Detalle del personaje'],
     ['/comprobar', CharacterCheck, 'Comprobar un JSON'],
     ['/anadir', CharacterAdd, 'Añadir un personaje'],

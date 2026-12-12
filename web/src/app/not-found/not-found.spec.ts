@@ -9,6 +9,6 @@ describe('NotFound', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')?.textContent).toBe('No encontrado');
-    expect(el.querySelector('a')?.getAttribute('href')).toBe('/');
+    expect(el.querySelector('a')?.getAttribute('href')).toBe('/personajes');
   });
 });

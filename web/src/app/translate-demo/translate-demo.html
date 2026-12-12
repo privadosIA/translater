@@ -1,0 +1,158 @@
+<h1>Traducir</h1>
+<p class="lead">
+  Escribe un texto, elige un personaje y mira cómo suena. Cambia la intensidad, fija una semilla para repetir el
+  resultado o compáralo entre intensidades y personajes.
+</p>
+
+<div class="layout">
+  <div class="main">
+    @switch (demo.catalog().kind) {
+      @case ('error') {
+        @if (demo.catalog(); as c) {
+          @if (c.kind === 'error') {
+            <div class="problem" role="alert">
+              <p>{{ c.message }}</p>
+              <button type="button" class="btn secondary" (click)="demo.load()">Reintentar</button>
+            </div>
+          }
+        }
+      }
+
+      @default {
+        @if (demo.catalog().kind === 'ready' && demo.characters().length === 0) {
+          <div class="problem empty">
+            <p>Todavía no hay ningún personaje con el que traducir.</p>
+            <a class="btn primary" routerLink="/anadir">Añadir un personaje</a>
+          </div>
+        } @else {
+          @if (demo.catalog().kind === 'loading') {
+            <p class="status" role="status">Cargando los personajes…</p>
+          }
+
+          <form class="form" (submit)="onSubmit($event)">
+            <div class="field">
+              <label for="demo-text">Texto</label>
+              <textarea
+                id="demo-text"
+                rows="5"
+                spellcheck="false"
+                aria-describedby="demo-text-count"
+                [value]="demo.text()"
+                (input)="onText($event)"
+                (keydown.control.enter)="onSubmit($event)"
+                (keydown.meta.enter)="onSubmit($event)"
+              ></textarea>
+              <div class="under">
+                <span id="demo-text-count" class="count" [class.over]="demo.textBytes() > maxBytes">
+                  {{ demo.textBytes().toLocaleString('es-ES') }} / {{ maxBytes.toLocaleString('es-ES') }} bytes
+                </span>
+                <span class="examples">
+                  Ejemplos:
+                  @for (example of examples; track example; let i = $index) {
+                    <button type="button" class="chip" (click)="demo.setText(example)">Frase {{ i + 1 }}</button>
+                  }
+                </span>
+              </div>
+            </div>
+
+            <div class="controls">
+              <div class="field">
+                <label for="demo-character">Personaje</label>
+                <select id="demo-character" [disabled]="demo.characters().length === 0" (change)="onCharacter($event)">
+                  @for (c of demo.characters(); track c.id) {
+                    <option [value]="c.id" [selected]="c.id === demo.characterId()">{{ c.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <fieldset class="field levels">
+                <legend>Intensidad</legend>
+                <div class="radios" role="radiogroup" aria-label="Intensidad">
+                  @for (level of levels; track level) {
+                    <label class="radio" [class.on]="demo.intensity() === level">
+                      <input type="radio" name="intensity" [value]="level" [checked]="demo.intensity() === level" (change)="demo.chooseIntensity(level)" />
+                      {{ level }}
+                    </label>
+                  }
+                </div>
+                @if (demo.chosenIntensity() !== null) {
+                  <button type="button" class="link" (click)="demo.chooseIntensity(null)">Usar la del personaje</button>
+                } @else if (demo.selected()) {
+                  <span class="hint">La del personaje</span>
+                }
+              </fieldset>
+
+              <div class="field">
+                <label for="demo-seed">Semilla (opcional)</label>
+                <input id="demo-seed" type="text" inputmode="numeric" autocomplete="off" [value]="demo.seedText()" (input)="onSeed($event)" />
+                <span class="hint">Con la misma semilla el resultado se repite.</span>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="btn primary" [disabled]="!demo.canTranslate()">
+                <svg lucideLanguages [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+                {{ demo.single().kind === 'loading' ? 'Traduciendo…' : 'Traducir' }}
+              </button>
+              <button type="button" class="btn secondary" [disabled]="!demo.canCompare()" (click)="demo.compareIntensities()">
+                <svg lucideLayers [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+                Ver las 5 intensidades
+              </button>
+              <button type="button" class="btn secondary" [disabled]="!demo.canCompare()" (click)="demo.compareCharacters()">
+                <svg lucideUsers [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+                Probar con todos los personajes
+              </button>
+              @if (demo.blocker(); as why) {
+                <span class="hint blocker">{{ why }}</span>
+              }
+              <span class="hint">Ctrl+Enter traduce desde el texto.</span>
+            </div>
+          </form>
+
+          <div class="results" aria-live="polite">
+            @if (demo.comparing(); as kind) {
+              <p class="status" role="status">
+                {{ kind === 'intensities' ? 'Traduciendo con las 5 intensidades…' : 'Traduciendo con todos los personajes…' }}
+              </p>
+            }
+
+            @switch (demo.single().kind) {
+              @case ('loading') {
+                <p class="status" role="status">Traduciendo…</p>
+              }
+              @case ('done') {
+                @if (demo.single(); as s) {
+                  @if (s.kind === 'done') {
+                    <app-translation-card
+                      class="result"
+                      label="Resultado"
+                      [text]="s.result.text"
+                      [meta]="(demo.selected()?.name ?? s.result.character) + ' · intensidad ' + s.result.intensity + (s.result.seed !== undefined ? ' · semilla ' + s.result.seed : '')"
+                    />
+                  }
+                }
+              }
+              @case ('error') {
+                @if (demo.single(); as s) {
+                  @if (s.kind === 'error') {
+                    <app-translation-card class="result" label="No se pudo traducir" [error]="s.message" />
+                  }
+                }
+              }
+            }
+
+            @if (demo.comparison(); as c) {
+              <app-compare-panel [title]="c.title" [rows]="c.rows" [seed]="c.seed" [random]="c.random" />
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <aside class="side" aria-label="Estado y accesos">
+    <app-server-summary />
+
+    <app-demo-shortcuts [character]="demo.selected()" />
+  </aside>
+</div>

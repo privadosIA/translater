@@ -1,0 +1,44 @@
+<section class="summary" aria-labelledby="summary-title">
+  <h2 id="summary-title">
+    <svg lucideServer [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+    El servidor
+  </h2>
+
+  @if (unreachable()) {
+    <div class="problem" role="alert">
+      <p>El servidor no responde. Comprueba que está en marcha.</p>
+      <button type="button" class="btn" (click)="demo.load()">Reintentar</button>
+    </div>
+  } @else if (loading()) {
+    <p class="muted" role="status">Consultando el servidor…</p>
+  } @else {
+    <dl class="facts">
+      <div>
+        <dt>Personajes</dt>
+        <dd>
+          <strong class="total">{{ demo.characters().length }}</strong>
+          @if (origins(); as o) {
+            <span class="muted origins">
+              {{ o.builtin }} de serie · {{ o.custom }} {{ o.custom === 1 ? 'creado' : 'creados' }} · {{ o.modified }}
+              {{ o.modified === 1 ? 'modificado' : 'modificados' }}
+            </span>
+          }
+        </dd>
+      </div>
+      @if (health(); as h) {
+        <div>
+          <dt>Escritura</dt>
+          <dd class="write" [class.on]="h.writes_enabled">
+            @if (!h.writes_enabled) {
+              Solo lectura: el servidor no tiene token de escritura.
+            } @else if (h.can_create) {
+              Activada: se pueden crear y modificar personajes.
+            } @else {
+              Activada, pero sin carpeta de personajes: no se pueden crear ni modificar.
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+</section>

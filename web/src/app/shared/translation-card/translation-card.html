@@ -1,0 +1,15 @@
+<article class="card" [class.failed]="error()">
+  <header class="head">
+    <h3 class="label">{{ label() }}</h3>
+    @if (meta()) {
+      <span class="meta">{{ meta() }}</span>
+    }
+  </header>
+
+  @if (error(); as message) {
+    <p class="message" role="alert">{{ message }}</p>
+  } @else {
+    <p class="text">{{ text() }}</p>
+    <app-copy-button [text]="text()" [label]="'Copiar el resultado de ' + label()" />
+  }
+</article>

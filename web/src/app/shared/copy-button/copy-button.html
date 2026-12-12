@@ -1,0 +1,14 @@
+<button type="button" class="btn" [attr.aria-label]="label()" (click)="copy()">
+  @if (state() === 'copied') {
+    <svg lucideCheck [size]="16" [strokeWidth]="1.75" aria-hidden="true"></svg>
+    Copiado
+  } @else {
+    <svg lucideCopy [size]="16" [strokeWidth]="1.75" aria-hidden="true"></svg>
+    Copiar
+  }
+</button>
+<span class="status" role="status">
+  @if (state() === 'failed') {
+    <span class="failed">No se pudo copiar: selecciona el texto y cópialo a mano.</span>
+  }
+</span>

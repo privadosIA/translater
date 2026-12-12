@@ -2,7 +2,16 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { toApiError } from './api-error';
-import { CharacterDetail, CharacterPackage, CharacterSummary, CheckResult, Health, SavedCharacter } from './api.types';
+import {
+  CharacterDetail,
+  CharacterPackage,
+  CharacterSummary,
+  CheckResult,
+  Health,
+  SavedCharacter,
+  TranslateRequest,
+  TranslateResult,
+} from './api.types';
 import { WriteTokenService } from './write-token.service';
 
 const BASE = '/api';
@@ -82,6 +91,18 @@ export class CharacterApiService {
     return this.http
       .delete<void>(`${BASE}/characters/${encodeURIComponent(id)}/override`, { headers: this.authHeaders() })
       .pipe(catchError(this.fail));
+  }
+
+  /**
+   * Traduce un texto con un personaje. No necesita token. Solo se envían los
+   * campos que se dan: sin `seed`, la petición no la lleva y el servidor elige
+   * un resultado distinto cada vez.
+   */
+  translate(request: TranslateRequest): Observable<TranslateResult> {
+    const body: TranslateRequest = { character: request.character, text: request.text };
+    if (request.intensity !== undefined) body.intensity = request.intensity;
+    if (request.seed !== undefined) body.seed = request.seed;
+    return this.http.post<TranslateResult>(`${BASE}/translate`, body).pipe(catchError(this.fail));
   }
 
   /** El cuerpo se envía tal cual, como texto: el servidor valida el JSON exacto que escribió la persona. */

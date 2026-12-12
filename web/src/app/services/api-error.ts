@@ -55,6 +55,12 @@ export function friendlyMessage(error: ApiError): string {
       return 'El servidor está en modo solo lectura: no se pueden comprobar ni guardar personajes.';
     case 'no_storage':
       return 'El servidor no tiene una carpeta de personajes configurada, así que no se pueden guardar.';
+    case 'invalid_intensity':
+      return `Intensidad no válida: ${error.message}`;
+    case 'invalid_text':
+      return `Texto no válido: ${error.message}`;
+    case 'translation_failed':
+      return `El personaje no pudo traducir este texto: ${error.message}`;
     case 'precondition_failed':
       return 'El personaje ha cambiado desde que lo abriste: otra persona lo guardó antes que tú.';
     case 'no_override':
