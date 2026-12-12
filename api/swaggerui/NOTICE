@@ -1,0 +1,17 @@
+Swagger UI
+Copyright 2020-2021 SmartBear Software Inc.
+
+Los ficheros swagger-ui.css y swagger-ui-bundle.js de esta carpeta son una copia,
+sin modificar, del paquete de npm:
+
+    swagger-ui-dist 5.36.0
+    https://www.npmjs.com/package/swagger-ui-dist/v/5.36.0
+    Código fuente: https://github.com/swagger-api/swagger-ui
+
+Se distribuyen bajo la licencia Apache-2.0 (ver LICENSE). Las licencias de las
+bibliotecas que incluye el bundle están en swagger-ui-bundle.js.LICENSE.txt.
+
+Para actualizarlos, copia esos dos ficheros (y los de licencia) de la versión
+nueva del paquete y cambia aquí el nombre y la versión.
+
+Los ficheros index.html e init.js son propios de este proyecto.

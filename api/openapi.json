@@ -1,0 +1,1173 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API del traductor",
+    "version": "1.0.0",
+    "description": "Traduce textos «al estilo de» personajes y jergas. Un motor genérico aplica un paquete JSON por personaje; esta API lista y consulta los personajes, permite crearlos, modificarlos y restaurarlos, y traduce.\n\n**Lecturas y traducción** no piden token. **Comprobar, crear, modificar y restaurar** exigen el token de escritura (`Authorization: Bearer <token>`); pulsa «Authorize» para escribirlo. Los errores tienen siempre la forma de `Error`.\n\nLa guía para personas está en `docs/api.md`."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "El mismo servidor que sirve esta documentación"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Salud",
+      "description": "Estado del servidor."
+    },
+    {
+      "name": "Personajes",
+      "description": "Consultar el catálogo."
+    },
+    {
+      "name": "Escritura",
+      "description": "Comprobar, crear, modificar y restaurar personajes. Piden token."
+    },
+    {
+      "name": "Traducción",
+      "description": "Traducir un texto con un personaje."
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Salud"
+        ],
+        "operationId": "getHealth",
+        "summary": "Estado del servidor",
+        "description": "Informa de cuántos personajes hay y de si el servidor permite escribir (token configurado) y crear (además, carpeta de personajes).",
+        "responses": {
+          "200": {
+            "description": "El servidor está en marcha.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok",
+                  "characters": 3,
+                  "writes_enabled": true,
+                  "can_create": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/characters": {
+      "get": {
+        "tags": [
+          "Personajes"
+        ],
+        "operationId": "listCharacters",
+        "summary": "Listar los personajes",
+        "description": "Los personajes del catálogo ordenados por `id`, con su origen: `builtin` (de serie), `custom` (creado en la carpeta) o `modified` (de serie, sustituido por una copia).",
+        "responses": {
+          "200": {
+            "description": "Lista de personajes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "characters"
+                  ],
+                  "properties": {
+                    "characters": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CharacterSummary"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "characters": [
+                    {
+                      "id": "chiquito",
+                      "name": "Chiquito",
+                      "description": "Muletillas y palabras deformadas del humorista Chiquito de la Calzada.",
+                      "default_intensity": 3,
+                      "tags": [
+                        "humor",
+                        "españa"
+                      ],
+                      "origin": "builtin"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Escritura"
+        ],
+        "operationId": "createCharacter",
+        "summary": "Crear un personaje",
+        "description": "Valida el paquete y, si es válido, lo guarda como `<id>.json` en la carpeta de personajes y lo añade al catálogo sin reiniciar. Exige el token de escritura.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterPackage"
+              },
+              "example": {
+                "schema_version": 1,
+                "meta": {
+                  "id": "yoda",
+                  "name": "Yoda",
+                  "description": "Habla con la sintaxis invertida del maestro Jedi.",
+                  "default_intensity": 2,
+                  "tags": [
+                    "ficcion"
+                  ],
+                  "sources": [
+                    "Nota propia: frases sueltas de la saga"
+                  ]
+                },
+                "direct_map": {
+                  "hola": "saludos"
+                }
+              }
+            }
+          },
+          "description": "El JSON del personaje, tal cual se guardará."
+        },
+        "responses": {
+          "201": {
+            "description": "Personaje creado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterDetail"
+                },
+                "example": {
+                  "id": "yoda",
+                  "name": "Yoda",
+                  "description": "Habla con la sintaxis invertida del maestro Jedi.",
+                  "default_intensity": 2,
+                  "tags": [
+                    "ficcion"
+                  ],
+                  "origin": "custom",
+                  "avatar": "",
+                  "sources": [
+                    "Nota propia: frases sueltas de la saga"
+                  ],
+                  "preserve_case": true,
+                  "blocks": {
+                    "direct_map": 1,
+                    "wildcards": 0,
+                    "regex_rules": 0,
+                    "injectors": 0
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "Dirección del personaje creado.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/characters/yoda"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "El `id` ya existe (`id_in_use`) o el catálogo está lleno (`catalog_full`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "id_in_use",
+                    "message": "ya existe un personaje con el id \"yoda\""
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidCharacter"
+          }
+        }
+      }
+    },
+    "/api/characters/check": {
+      "post": {
+        "tags": [
+          "Escritura"
+        ],
+        "operationId": "checkCharacter",
+        "summary": "Comprobar un JSON sin guardarlo",
+        "description": "Valida un paquete y devuelve **todos** sus errores, cada uno con la ruta del campo. Que el paquete sea inválido no es un error de la petición: la respuesta es siempre 200. No mira si el `id` ya existe. Exige el token de escritura.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterPackage"
+              },
+              "example": {
+                "schema_version": 1,
+                "meta": {
+                  "id": "yoda",
+                  "name": "Yoda",
+                  "description": "Habla con la sintaxis invertida del maestro Jedi.",
+                  "default_intensity": 2,
+                  "tags": [
+                    "ficcion"
+                  ],
+                  "sources": [
+                    "Nota propia: frases sueltas de la saga"
+                  ]
+                },
+                "direct_map": {
+                  "hola": "saludos"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de la comprobación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResult"
+                },
+                "examples": {
+                  "valid": {
+                    "summary": "Válido",
+                    "value": {
+                      "valid": true
+                    }
+                  },
+                  "invalid": {
+                    "summary": "Inválido",
+                    "value": {
+                      "valid": false,
+                      "errors": [
+                        {
+                          "file": "entrada",
+                          "path": "meta.default_intensity",
+                          "message": "la intensidad debe estar entre 1 y 5 (hay 9)"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    },
+    "/api/characters/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Identificador del personaje (`meta.id`): minúsculas, dígitos y guiones.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,64}$"
+          },
+          "example": "chiquito"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Personajes"
+        ],
+        "operationId": "getCharacter",
+        "summary": "Detalle de un personaje",
+        "description": "La ficha del personaje: metadatos, origen, fuentes y cuántos elementos tiene cada bloque. (Un personaje cuyo `id` fuese `check` también se consulta y se modifica con esta ruta.)",
+        "responses": {
+          "200": {
+            "description": "Ficha del personaje.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterDetail"
+                },
+                "example": {
+                  "id": "yoda",
+                  "name": "Yoda",
+                  "description": "Habla con la sintaxis invertida del maestro Jedi.",
+                  "default_intensity": 2,
+                  "tags": [
+                    "ficcion"
+                  ],
+                  "origin": "custom",
+                  "avatar": "",
+                  "sources": [
+                    "Nota propia: frases sueltas de la saga"
+                  ],
+                  "preserve_case": true,
+                  "blocks": {
+                    "direct_map": 1,
+                    "wildcards": 0,
+                    "regex_rules": 0,
+                    "injectors": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Escritura"
+        ],
+        "operationId": "updateCharacter",
+        "summary": "Modificar un personaje",
+        "description": "Sustituye el paquete del personaje sin reiniciar. El `meta.id` del cuerpo debe ser el de la ruta: el id no se puede cambiar (si no, 422 con un detalle en `meta.id`). Con un personaje de serie el original no se toca: se guarda una copia `<id>.json` en la carpeta que lo sustituye y su origen pasa a `modified`. Exige el token de escritura.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "Huella (`ETag`) del paquete que se cargó para editar; una o varias separadas por comas, o `*`. Si se envía y no coincide con la actual, el servidor responde 412 y no cambia nada. Sin ella, gana la última escritura.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "\"9f2b6c01d4a7e385\""
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterPackage"
+              },
+              "example": {
+                "schema_version": 1,
+                "meta": {
+                  "id": "yoda",
+                  "name": "Yoda",
+                  "description": "Habla con la sintaxis invertida del maestro Jedi.",
+                  "default_intensity": 2,
+                  "tags": [
+                    "ficcion"
+                  ],
+                  "sources": [
+                    "Nota propia: frases sueltas de la saga"
+                  ]
+                },
+                "direct_map": {
+                  "hola": "saludos"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Personaje modificado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterDetail"
+                },
+                "example": {
+                  "id": "yoda",
+                  "name": "Yoda",
+                  "description": "Habla con la sintaxis invertida del maestro Jedi.",
+                  "default_intensity": 2,
+                  "tags": [
+                    "ficcion"
+                  ],
+                  "origin": "custom",
+                  "avatar": "",
+                  "sources": [
+                    "Nota propia: frases sueltas de la saga"
+                  ],
+                  "preserve_case": true,
+                  "blocks": {
+                    "direct_map": 1,
+                    "wildcards": 0,
+                    "regex_rules": 0,
+                    "injectors": 0
+                  }
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Huella del paquete nuevo.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "\"4c1d0e77a2b9f630\""
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "description": "El personaje ha cambiado desde que se obtuvo la huella de `If-Match`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "precondition_failed",
+                    "message": "el personaje ha cambiado desde que se obtuvo su paquete: vuelve a cargarlo"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidCharacter"
+          }
+        }
+      }
+    },
+    "/api/characters/{id}/package": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Identificador del personaje (`meta.id`): minúsculas, dígitos y guiones.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,64}$"
+          },
+          "example": "chiquito"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Personajes"
+        ],
+        "operationId": "getCharacterPackage",
+        "summary": "JSON exacto de un personaje",
+        "description": "El paquete en vigor tal como está en su archivo (con su sangría y saltos de línea). La cabecera `ETag` es la huella de ese contenido, que cambia cuando el contenido cambia: es lo que se envía como `If-Match` al guardar.",
+        "responses": {
+          "200": {
+            "description": "El paquete del personaje.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterPackage"
+                },
+                "example": {
+                  "schema_version": 1,
+                  "meta": {
+                    "id": "yoda",
+                    "name": "Yoda",
+                    "description": "Habla con la sintaxis invertida del maestro Jedi.",
+                    "default_intensity": 2,
+                    "tags": [
+                      "ficcion"
+                    ],
+                    "sources": [
+                      "Nota propia: frases sueltas de la saga"
+                    ]
+                  },
+                  "direct_map": {
+                    "hola": "saludos"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Huella del contenido.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "\"9f2b6c01d4a7e385\""
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/characters/{id}/override": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Identificador del personaje (`meta.id`): minúsculas, dígitos y guiones.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,64}$"
+          },
+          "example": "chiquito"
+        }
+      ],
+      "delete": {
+        "tags": [
+          "Escritura"
+        ],
+        "operationId": "restoreCharacter",
+        "summary": "Restaurar el original de un personaje modificado",
+        "description": "Borra la copia que sustituye a un personaje de serie y lo devuelve a su versión original, sin reiniciar. Exige el token de escritura.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Restaurado; no hay cuerpo."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "El personaje no tiene una copia que restaurar (`no_override`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "no_override",
+                    "message": "el personaje \"chiquito\" no tiene una copia que restaurar"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/translate": {
+      "post": {
+        "tags": [
+          "Traducción"
+        ],
+        "operationId": "translateText",
+        "summary": "Traducir un texto",
+        "description": "Traduce `text` al estilo de un personaje. Con la misma `seed` el resultado es siempre el mismo; sin ella, cambia en cada llamada. No pide token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslateRequest"
+              },
+              "example": {
+                "character": "chiquito",
+                "text": "Hola amigo",
+                "intensity": 3,
+                "seed": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Texto traducido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranslateResponse"
+                },
+                "example": {
+                  "character": "chiquito",
+                  "text": "Pecador pecador…",
+                  "intensity": 3,
+                  "seed": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Petición inválida: `invalid_request`, `invalid_intensity` o `invalid_text`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_intensity",
+                    "message": "la intensidad debe estar entre 1 y 5 (hay 9)"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "description": "Una regla del personaje eliminó el texto (`translation_failed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "translation_failed",
+                    "message": "una regla eliminó el texto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "El token de escritura del servidor (variable de entorno `TRANSLATER_ADMIN_TOKEN`). Sin token configurado, el servidor es de solo lectura."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "description": "La forma única de toda respuesta de error.",
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Código estable para programas.",
+                "example": "not_found"
+              },
+              "message": {
+                "type": "string",
+                "description": "Explicación para personas.",
+                "example": "personaje no encontrado: \"nada\""
+              },
+              "details": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "description": "Errores de validación, si los hay."
+              }
+            }
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "file",
+          "message"
+        ],
+        "description": "Un error de validación localizado en un campo del paquete.",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Origen del paquete (`entrada` para lo enviado por la API).",
+            "example": "entrada"
+          },
+          "path": {
+            "type": "string",
+            "description": "Ruta del campo, p. ej. `regex_rules[2].pattern`; vacía o ausente si el error no es de un campo.",
+            "example": "meta.default_intensity"
+          },
+          "message": {
+            "type": "string",
+            "example": "la intensidad debe estar entre 1 y 5 (hay 9)"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "characters",
+          "writes_enabled",
+          "can_create"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "characters": {
+            "type": "integer",
+            "description": "Personajes en el catálogo."
+          },
+          "writes_enabled": {
+            "type": "boolean",
+            "description": "Hay token: se puede comprobar, crear, modificar y restaurar."
+          },
+          "can_create": {
+            "type": "boolean",
+            "description": "Hay token y carpeta de personajes."
+          }
+        }
+      },
+      "CharacterSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "default_intensity",
+          "tags",
+          "origin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "chiquito"
+          },
+          "name": {
+            "type": "string",
+            "example": "Chiquito"
+          },
+          "description": {
+            "type": "string"
+          },
+          "default_intensity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "custom",
+              "modified"
+            ],
+            "description": "`builtin`: de serie (dentro del binario); `custom`: creado en la carpeta; `modified`: de serie, sustituido por una copia de la carpeta."
+          }
+        }
+      },
+      "CharacterDetail": {
+        "description": "La ficha completa de un personaje.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CharacterSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "avatar",
+              "sources",
+              "preserve_case",
+              "blocks"
+            ],
+            "properties": {
+              "avatar": {
+                "type": "string",
+                "description": "Ruta o URL del avatar; vacío si no tiene."
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "De dónde sale el contenido: URLs o notas."
+              },
+              "preserve_case": {
+                "type": "boolean",
+                "description": "Si las mayúsculas del reemplazo se adaptan al texto original."
+              },
+              "blocks": {
+                "$ref": "#/components/schemas/BlockCounts"
+              }
+            }
+          }
+        ]
+      },
+      "BlockCounts": {
+        "type": "object",
+        "required": [
+          "direct_map",
+          "wildcards",
+          "regex_rules",
+          "injectors"
+        ],
+        "description": "Cuántos elementos tiene cada bloque del paquete.",
+        "properties": {
+          "direct_map": {
+            "type": "integer"
+          },
+          "wildcards": {
+            "type": "integer"
+          },
+          "regex_rules": {
+            "type": "integer"
+          },
+          "injectors": {
+            "type": "integer",
+            "description": "Suma de `prefix`, `middle` y `suffix`."
+          }
+        }
+      },
+      "CharacterPackage": {
+        "type": "object",
+        "required": [
+          "schema_version",
+          "meta"
+        ],
+        "description": "El paquete JSON de un personaje. El formato completo, con sus reglas, está en `docs/formato-personaje.md`; la validación vive en el servidor.",
+        "properties": {
+          "schema_version": {
+            "type": "integer",
+            "example": 1
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "description",
+              "default_intensity"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,64}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "default_intensity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "avatar": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "preserve_case": {
+                "type": "boolean"
+              }
+            }
+          },
+          "direct_map": {
+            "type": "object",
+            "description": "Palabra o expresión → reemplazo(s)."
+          },
+          "wildcards": {
+            "type": "object",
+            "description": "Comodines `{nombre}` → lista de opciones."
+          },
+          "regex_rules": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Reglas con expresiones regulares (RE2)."
+          },
+          "injectors": {
+            "type": "object",
+            "description": "Frases que se insertan: `prefix`, `middle` y `suffix`."
+          }
+        }
+      },
+      "CheckResult": {
+        "type": "object",
+        "required": [
+          "valid"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "description": "Todos los errores del paquete; ausente si es válido."
+          }
+        }
+      },
+      "TranslateRequest": {
+        "type": "object",
+        "required": [
+          "character",
+          "text"
+        ],
+        "properties": {
+          "character": {
+            "type": "string",
+            "description": "`id` del personaje."
+          },
+          "text": {
+            "type": "string",
+            "description": "Texto a traducir (hasta 50 000 bytes)."
+          },
+          "intensity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Opcional; por defecto, la del personaje."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Opcional; con la misma semilla el resultado se repite."
+          }
+        }
+      },
+      "TranslateResponse": {
+        "type": "object",
+        "required": [
+          "character",
+          "text",
+          "intensity"
+        ],
+        "properties": {
+          "character": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "intensity": {
+            "type": "integer",
+            "description": "La intensidad efectiva."
+          },
+          "seed": {
+            "type": "integer",
+            "description": "Solo aparece si se envió."
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Falta el token o no es correcto (`unauthorized`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unauthorized",
+                "message": "falta el token o no es correcto"
+              }
+            }
+          }
+        },
+        "headers": {
+          "WWW-Authenticate": {
+            "description": "Esquema de autenticación.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Bearer"
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "El servidor está en solo lectura (`read_only`) o no tiene carpeta de personajes (`no_storage`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "read_only",
+                "message": "el servidor está en modo solo lectura"
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No existe el personaje (`not_found`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "not_found",
+                "message": "personaje no encontrado: \"nada\""
+              }
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "El cuerpo supera 1 MiB (`body_too_large`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "body_too_large",
+                "message": "el cuerpo supera 1 MiB"
+              }
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "El `Content-Type` no es `application/json` (`unsupported_media_type`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unsupported_media_type",
+                "message": "el Content-Type debe ser application/json"
+              }
+            }
+          }
+        }
+      },
+      "InvalidCharacter": {
+        "description": "El paquete no es válido (`invalid_character`); `details` lista los errores con su ruta.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "invalid_character",
+                "message": "el paquete no es válido",
+                "details": [
+                  {
+                    "file": "entrada",
+                    "path": "meta.default_intensity",
+                    "message": "la intensidad debe estar entre 1 y 5 (hay 9)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

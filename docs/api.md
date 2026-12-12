@@ -4,6 +4,10 @@ Todas las rutas cuelgan de `/api`. Las peticiones y respuestas son JSON
 (`application/json; charset=utf-8`). Las lecturas y la traducción no necesitan
 token; comprobar y crear un personaje sí (ver [Escritura y token](#escritura-y-token)).
 
+Con el servidor en marcha, la **documentación interactiva** está en
+<http://127.0.0.1:8080/api/docs> y el contrato OpenAPI en `/api/openapi.json`
+(ver [Documentación interactiva](#documentación-interactiva)).
+
 ## Arrancar el servidor
 
 ```sh
@@ -89,6 +93,9 @@ la causa queda en el registro del servidor, junto al `X-Request-Id` de la respue
 | `PUT /api/characters/check` | token | Modifica el personaje de id `check` (no es una comprobación). |
 | `DELETE /api/characters/{id}/override` | token | Restaura un personaje modificado a su versión de serie. |
 | `POST /api/translate` | abierto | Traduce un texto con un personaje. |
+| `GET /api/openapi.json` | abierto | El contrato OpenAPI 3 de la API. |
+| `GET /api/docs` | abierto | La documentación interactiva (Swagger UI). |
+| `GET /api/docs/{file}` | abierto | Los ficheros de la documentación interactiva (hojas de estilo, scripts y licencia). |
 
 ### `GET /api/health`
 
@@ -245,6 +252,37 @@ La copia se identifica por el `origin` que tiene el servidor en memoria, no por 
 archivo: si alguien borró o cambió `<id>.json` a mano mientras el servidor estaba en
 marcha, restaurar sigue funcionando (borrar un archivo que ya no está no es un error)
 y el original vuelve; los cambios hechos a mano en la carpeta solo se ven al reiniciar.
+
+## Documentación interactiva
+
+El servidor publica su propio contrato y una página para probarlo, sin instalar nada:
+
+- `GET /api/openapi.json`: el contrato **OpenAPI 3.0** de la API, con todas las rutas, sus
+  cuerpos, respuestas (también los errores), ejemplos y el esquema de seguridad `Bearer`.
+- `GET /api/docs`: la página de **Swagger UI**, que carga ese contrato. Ninguna de las dos
+  pide token.
+
+Para usarla:
+
+1. Abre <http://127.0.0.1:8080/api/docs> (con `npm start` en `web/`, también en
+   <http://localhost:4200/api/docs>: el proxy de desarrollo reenvía `/api`).
+2. Las lecturas y la traducción se prueban directamente: despliega una operación, pulsa
+   **Try it out** y **Execute**.
+3. Para comprobar, crear, modificar o restaurar personajes, pulsa **Authorize**, escribe el
+   token de escritura y confirma. Swagger UI lo envía como `Authorization: Bearer <token>`
+   solo en las operaciones con candado, y no lo guarda: al recargar la página hay que
+   volver a escribirlo.
+
+Funciona **sin conexión a internet**: Swagger UI va dentro del binario (una copia sin
+modificar de `swagger-ui-dist`, con su licencia Apache-2.0 y la versión anotada en
+`api/swaggerui/NOTICE`) y la página no pide nada a otros servidores. Su respuesta lleva una
+`Content-Security-Policy` que solo permite lo del propio origen; las demás respuestas de la
+API no la llevan.
+
+El contrato se escribe a mano en `api/openapi.json`. Un test comprueba que describe
+exactamente las rutas del servidor y que las respuestas reales tienen los campos y los
+tipos que declara, así que no puede quedarse atrás. Este documento sigue siendo la guía
+para personas; el contrato, la referencia para programas.
 
 ## Traducir
 

@@ -127,4 +127,5 @@ func (s *Server) handle(pattern string, methods map[string]http.HandlerFunc) {
 func (s *Server) registerRoutes() {
 	s.registerCharacterRoutes()
 	s.registerTranslateRoutes()
+	s.registerDocsRoutes()
 }

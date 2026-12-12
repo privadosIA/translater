@@ -10,7 +10,10 @@ import (
 // aliases son rutas registradas que no necesitan una entrada propia en la
 // documentación: GET /api/characters/check es el detalle de un personaje cuyo
 // id fuese «check», ya cubierto por GET /api/characters/{id}.
-var aliases = map[string]bool{"GET /api/characters/check": true}
+// GET /api/docs/{$} es solo la redirección de /api/docs/ a /api/docs, y PUT
+// /api/characters/check modifica un personaje con ese id, cubierto por PUT
+// /api/characters/{id}.
+var aliases = map[string]bool{"GET /api/characters/check": true, "PUT /api/characters/check": true, "GET /api/docs/{$}": true}
 
 // docRoute reconoce una fila de la tabla de rutas: | `GET /api/health` | ...
 var docRoute = regexp.MustCompile("(?m)^\\| `([A-Z]+) (/api/[^`]+)`")
