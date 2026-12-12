@@ -44,6 +44,7 @@ Entero. Hoy solo existe la versión `1`; cualquier otra se rechaza.
 | `avatar`            | texto           | Opcional. URL o ruta.                           |
 | `tags`              | lista de textos | Opcional.                                       |
 | `sources`           | lista de textos | Opcional. URLs o notas de dónde sale el contenido; sin elementos vacíos. |
+| `preserve_case`     | booleano        | Opcional, por defecto `true`. Con `true` el motor adapta las mayúsculas de cada reemplazo de `direct_map` a las del texto original (`Hola` → `Jarl`). Con `false` las deja exactamente como las escribes, para jergas donde la capitalización es significativa (en klingon, `Q` y `q` son sonidos distintos). |
 
 El `id` es único en todo el catálogo: si dos archivos declaran el mismo, el
 arranque falla nombrando ambos.

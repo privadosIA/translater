@@ -34,6 +34,9 @@ func TestEmbeddedCharacters(t *testing.T) {
 			if !ok {
 				t.Fatalf("Get(%q) no encontrado", id)
 			}
+			if got, want := c.Meta.KeepCase(), id != "klingon"; got != want {
+				t.Errorf("KeepCase() = %v, quería %v", got, want)
+			}
 			if len(c.Meta.Sources) == 0 {
 				t.Error("el paquete de serie debe declarar al menos una fuente en meta.sources")
 			}

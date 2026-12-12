@@ -6,6 +6,7 @@
     "description": "Jerga guerrera al estilo del idioma klingon (tlhIngan Hol) de Star Trek: vocabulario básico, gritos de batalla e insultos.",
     "default_intensity": 3,
     "tags": ["ficción", "star-trek", "idioma"],
+    "preserve_case": false,
     "sources": [
       "Vocabulario verificado en Klingon Pocket Dictionary, Klingonska Akademien (zrajm), CC BY-SA 3.0: http://klingonska.org/dict/ — datos en https://github.com/zrajm/klingonska.org/blob/master/site/dict/dict.zdb",
       "La frase «Heghlu'meH QaQ jajvam» consta en ese mismo diccionario, citada de The Klingon Way (TKW p.69).",
@@ -57,7 +58,8 @@
     {
       "name": "sin-por-favor",
       "pattern": "(?i),?\\s*por favor,?",
-      "replace": ""
+      "replace": "",
+      "scope": "sentence"
     },
     {
       "name": "grito-de-guerra",

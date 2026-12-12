@@ -43,6 +43,15 @@ type Meta struct {
 	// Sources cita de dónde sale el contenido del paquete (URLs o notas), para
 	// que quien lo revise pueda comprobarlo.
 	Sources []string `json:"sources,omitempty"`
+	// PreserveCase indica si el motor adapta las mayúsculas de los reemplazos a
+	// las del texto original. Nulo significa true; usa [Meta.KeepCase] para leerlo.
+	PreserveCase *bool `json:"preserve_case,omitempty"`
+}
+
+// KeepCase indica si el motor debe adaptar las mayúsculas de los reemplazos a
+// las del texto original. Es true salvo que el paquete diga lo contrario.
+func (m Meta) KeepCase() bool {
+	return m.PreserveCase == nil || *m.PreserveCase
 }
 
 // RegexRule es una regla de transformación por patrón.

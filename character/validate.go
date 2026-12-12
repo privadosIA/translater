@@ -181,58 +181,14 @@ func (v *validator) injectors(in Injectors) {
 
 // refs comprueba que cada {categoria} de text existe en wildcards.
 func (v *validator) refs(path, text string, regexReplace bool) {
-	cats, err := wildcardRefs(text, regexReplace)
+	tpl, err := ParseTemplate(text, regexReplace)
 	if err != nil {
 		v.add(path, "%v", err)
 		return
 	}
-	for _, cat := range cats {
+	for _, cat := range tpl.Categories() {
 		if _, ok := v.wildcards[cat]; !ok {
 			v.add(path, "la categoría %q no existe en wildcards", cat)
 		}
 	}
-}
-
-// wildcardRefs devuelve, en orden de aparición, las categorías referenciadas
-// en text con la sintaxis {categoria}. Las llaves literales se escriben {{ y }}.
-//
-// Si regexReplace es true, text es el reemplazo de una regla regex y las
-// secuencias de [regexp.Regexp.Expand] no cuentan como comodines: `$$` es un
-// dólar literal y `${nombre}` es una referencia a un grupo de captura.
-func wildcardRefs(text string, regexReplace bool) ([]string, error) {
-	var cats []string
-	for i := 0; i < len(text); {
-		next := byte(0)
-		if i+1 < len(text) {
-			next = text[i+1]
-		}
-		switch c := text[i]; {
-		case regexReplace && c == '$' && next == '$':
-			i += 2
-		case regexReplace && c == '$' && next == '{':
-			end := strings.IndexByte(text[i+2:], '}')
-			if end < 0 {
-				return nil, errors.New("${ sin cerrar en el reemplazo")
-			}
-			i += end + 3
-		case c == '{' && next == '{', c == '}' && next == '}':
-			i += 2
-		case c == '{':
-			end := strings.IndexByte(text[i+1:], '}')
-			if end < 0 {
-				return nil, errors.New("llave { sin cerrar (escribe {{ para una llave literal)")
-			}
-			name := text[i+1 : i+1+end]
-			if !categoryPattern.MatchString(name) {
-				return nil, fmt.Errorf("%q no es un nombre de categoría válido (escribe {{ para una llave literal)", "{"+name+"}")
-			}
-			cats = append(cats, name)
-			i += end + 2
-		case c == '}':
-			return nil, errors.New("llave } sin pareja (escribe }} para una llave literal)")
-		default:
-			i++
-		}
-	}
-	return cats, nil
 }

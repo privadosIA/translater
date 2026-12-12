@@ -87,6 +87,32 @@ func TestSourcesKeepOrder(t *testing.T) {
 	}
 }
 
+func TestPreserveCase(t *testing.T) {
+	tests := []struct {
+		name    string
+		field   string // fragmento extra de meta; vacío = ausente
+		want    bool
+		wantErr []string
+	}{
+		{name: "por defecto", want: true},
+		{name: "true explícito", field: `, "preserve_case": true`, want: true},
+		{name: "desactivado", field: `, "preserve_case": false`, want: false},
+		{name: "tipo incorrecto", field: `, "preserve_case": "no"`, wantErr: []string{"preserve_case"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			meta := `{"id": "x", "name": "X", "description": "d", "default_intensity": 1` + tt.field + `}`
+			c := checkParse(t, pack(meta, ""), tt.wantErr)
+			if c == nil {
+				return
+			}
+			if got := c.Meta.KeepCase(); got != tt.want {
+				t.Errorf("KeepCase() = %v, quería %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestValidateMetaMissing(t *testing.T) {
 	_, err := Parse("x.json", []byte(`{"schema_version": 1}`))
 	if err == nil {
@@ -212,10 +238,11 @@ func TestWildcardRefs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := wildcardRefs(tt.text, tt.regexReplace)
+			tpl, err := ParseTemplate(tt.text, tt.regexReplace)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, wantErr = %v", err, tt.wantErr)
 			}
+			got := tpl.Categories()
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("refs = %v, quería %v", got, tt.want)
 			}
