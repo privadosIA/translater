@@ -16,6 +16,10 @@ var (
 	categoryPattern = regexp.MustCompile(`^[a-z0-9_-]+$`)
 )
 
+// MaxIDLength es la longitud máxima de meta.id. Como el id da nombre al
+// archivo del personaje, acotarlo garantiza un nombre de archivo válido.
+const MaxIDLength = 64
+
 // FieldError es un problema de validación localizado en un campo de un archivo.
 type FieldError struct {
 	File string // archivo del paquete
@@ -68,8 +72,11 @@ func (v *validator) add(path, format string, args ...any) {
 func blank(s string) bool { return strings.TrimSpace(s) == "" }
 
 func (v *validator) meta(m Meta) {
-	if !idPattern.MatchString(m.ID) {
+	switch {
+	case !idPattern.MatchString(m.ID):
 		v.add("meta.id", "no cumple el formato (solo minúsculas, dígitos y guiones): %q", m.ID)
+	case len(m.ID) > MaxIDLength:
+		v.add("meta.id", "supera los %d caracteres (hay %d)", MaxIDLength, len(m.ID))
 	}
 	if blank(m.Name) {
 		v.add("meta.name", "no puede estar vacío")

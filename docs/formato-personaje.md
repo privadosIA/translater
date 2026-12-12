@@ -37,7 +37,7 @@ Entero. Hoy solo existe la versión `1`; cualquier otra se rechaza.
 
 | Campo               | Tipo            | Regla                                           |
 |---------------------|-----------------|-------------------------------------------------|
-| `id`                | texto           | Obligatorio. Minúsculas, dígitos y guiones.     |
+| `id`                | texto           | Obligatorio. Minúsculas, dígitos y guiones, hasta 64 caracteres. |
 | `name`              | texto           | Obligatorio, no vacío.                          |
 | `description`       | texto           | Obligatorio, no vacío.                          |
 | `default_intensity` | entero          | Obligatorio, de 1 a 5.                          |

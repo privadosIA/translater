@@ -158,6 +158,12 @@ func decodeError(file string, err error) error {
 	if msg := err.Error(); strings.HasPrefix(msg, unknown) {
 		return fmt.Errorf("%s: campo desconocido %s", file, strings.TrimPrefix(msg, unknown))
 	}
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		return fmt.Errorf("%s: JSON mal formado: termina antes de tiempo", file)
+	}
+	if errors.Is(err, io.EOF) {
+		return fmt.Errorf("%s: el JSON está vacío", file)
+	}
 	var syntax *json.SyntaxError
 	if errors.As(err, &syntax) {
 		return fmt.Errorf("%s: JSON mal formado (posición %d): %w", file, syntax.Offset, err)

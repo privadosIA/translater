@@ -66,6 +66,8 @@ func TestValidateMeta(t *testing.T) {
 		{name: "fuente vacía", meta: `{"id": "x", "name": "X", "description": "d", "default_intensity": 1, "sources": ["ok", ""]}`, wantErr: []string{"meta.sources[1]", "vacío"}},
 		{name: "id con formato incorrecto", meta: metaWith("id", `"Chiquito Calzada"`), wantErr: []string{"meta.id", "no cumple el formato", "Chiquito Calzada"}},
 		{name: "id vacío", meta: metaWith("id", `""`), wantErr: []string{"meta.id"}},
+		{name: "id de 64 caracteres", meta: metaWith("id", `"`+strings.Repeat("a", 64)+`"`)},
+		{name: "id de 65 caracteres", meta: metaWith("id", `"`+strings.Repeat("a", 65)+`"`), wantErr: []string{"meta.id", "supera los 64 caracteres"}},
 		{name: "id con guion bajo", meta: metaWith("id", `"a_b"`), wantErr: []string{"meta.id"}},
 		{name: "nombre vacío", meta: metaWith("name", `"  "`), wantErr: []string{"meta.name", "vacío"}},
 		{name: "descripción vacía", meta: metaWith("description", `""`), wantErr: []string{"meta.description", "vacío"}},

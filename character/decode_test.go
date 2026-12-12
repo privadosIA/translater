@@ -72,7 +72,17 @@ func TestDecodeStructure(t *testing.T) {
 		{
 			name:    "JSON mal formado",
 			data:    `{"schema_version": 1,`,
-			wantErr: []string{"x.json"},
+			wantErr: []string{"x.json", "mal formado"},
+		},
+		{
+			name:    "JSON vacío",
+			data:    ``,
+			wantErr: []string{"x.json", "vacío"},
+		},
+		{
+			name:    "JSON con un error de sintaxis",
+			data:    `{"schema_version": 1,, }`,
+			wantErr: []string{"x.json", "mal formado"},
 		},
 		{
 			name:    "contenido después del objeto",
