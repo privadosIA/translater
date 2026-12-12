@@ -1,0 +1,102 @@
+<a class="back" routerLink="/">← Todos los personajes</a>
+
+@switch (state().kind) {
+  @case ('loading') {
+    <p class="status" role="status">Cargando el personaje…</p>
+  }
+
+  @case ('not-found') {
+    <section class="problem">
+      <h1>Personaje no encontrado</h1>
+      <p>No hay ningún personaje con el id <code>{{ id() }}</code>.</p>
+      <a class="btn" routerLink="/">Volver al listado</a>
+    </section>
+  }
+
+  @case ('error') {
+    @if (state(); as s) {
+      @if (s.kind === 'error') {
+        <div class="problem" role="alert">
+          <p>{{ s.message }}</p>
+          <button type="button" class="btn" (click)="retry()">Reintentar</button>
+        </div>
+      }
+    }
+  }
+
+  @case ('ready') {
+    @if (state(); as s) {
+      @if (s.kind === 'ready') {
+        @if (created) {
+          <p class="created" role="status">Personaje añadido. Ya aparece en el listado.</p>
+        }
+        <article>
+          <header class="header">
+            <h1>{{ s.character.name }}</h1>
+            <code class="id">{{ s.character.id }}</code>
+          </header>
+          <p class="description">{{ s.character.description }}</p>
+
+          <dl class="meta">
+            <div>
+              <dt>Intensidad por defecto</dt>
+              <dd>
+                <span class="intensity" role="img" [attr.aria-label]="s.character.default_intensity + ' de 5'">
+                  @for (level of levels; track level) {
+                    <span class="dot" [class.on]="level <= s.character.default_intensity"></span>
+                  }
+                </span>
+                {{ s.character.default_intensity }} de 5
+              </dd>
+            </div>
+            <div>
+              <dt>Mayúsculas del reemplazo</dt>
+              <dd>{{ s.character.preserve_case ? 'Se adaptan al texto original' : 'Se dejan tal cual están en el paquete' }}</dd>
+            </div>
+            @if (s.character.avatar) {
+              <div>
+                <dt>Avatar</dt>
+                <dd><app-source-link [source]="s.character.avatar" /></dd>
+              </div>
+            }
+            @if (s.character.tags.length > 0) {
+              <div>
+                <dt>Etiquetas</dt>
+                <dd class="tags">
+                  @for (tag of s.character.tags; track tag) {
+                    <span class="tag">{{ tag }}</span>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+
+          <section aria-labelledby="blocks-title">
+            <h2 id="blocks-title">Contenido</h2>
+            <ul class="blocks">
+              @for (block of blocks(); track block.label) {
+                <li class="block" [class.empty]="block.count === 0">
+                  <span class="count">{{ block.count }}</span>
+                  <span class="label">{{ block.label }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+
+          <section aria-labelledby="sources-title">
+            <h2 id="sources-title">Fuentes</h2>
+            @if (s.character.sources.length === 0) {
+              <p class="muted">Este personaje no declara fuentes.</p>
+            } @else {
+              <ul class="sources" appAutoAnimate>
+                @for (source of s.character.sources; track $index) {
+                  <li><app-source-link [source]="source" /></li>
+                }
+              </ul>
+            }
+          </section>
+        </article>
+      }
+    }
+  }
+}

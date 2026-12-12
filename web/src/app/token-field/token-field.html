@@ -1,0 +1,20 @@
+<div class="field">
+  <label class="label" for="write-token">
+    <svg lucideKeyRound [size]="16" [strokeWidth]="1.75" aria-hidden="true"></svg>
+    Token de escritura
+  </label>
+  <input
+    id="write-token"
+    class="input"
+    type="password"
+    name="write-token"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    placeholder="Solo para comprobar y guardar"
+    aria-describedby="write-token-hint"
+    [value]="writeToken.token()"
+    (input)="onInput($event)"
+  />
+  <span id="write-token-hint" class="hint">Se guarda solo en memoria: al recargar la página hay que volver a escribirlo.</span>
+</div>

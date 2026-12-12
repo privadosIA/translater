@@ -1,0 +1,60 @@
+<h1>Personajes</h1>
+<p class="lead">Los personajes disponibles. Abre uno para ver de dónde sale su contenido.</p>
+
+@switch (state().kind) {
+  @case ('loading') {
+    <p class="status" role="status">Cargando personajes…</p>
+  }
+
+  @case ('error') {
+    @if (state(); as s) {
+      @if (s.kind === 'error') {
+        <div class="problem" role="alert">
+          <p>{{ s.message }}</p>
+          <button type="button" class="btn" (click)="load()">Reintentar</button>
+        </div>
+      }
+    }
+  }
+
+  @case ('ready') {
+    @if (state(); as s) {
+      @if (s.kind === 'ready') {
+        @if (s.characters.length === 0) {
+          <div class="empty">
+            <p>Todavía no hay ningún personaje.</p>
+            <a class="btn" routerLink="/anadir">Añadir un personaje</a>
+          </div>
+        } @else {
+          <ul class="grid" appAutoAnimate>
+            @for (c of s.characters; track c.id) {
+              <li>
+                <a class="card" [routerLink]="['/personajes', c.id]">
+                  <span class="head">
+                    <span class="name">{{ c.name }}</span>
+                    <code class="id">{{ c.id }}</code>
+                  </span>
+                  <span class="description">{{ c.description }}</span>
+                  <span class="foot">
+                    <span class="intensity" role="img" [attr.aria-label]="'Intensidad por defecto ' + c.default_intensity + ' de 5'">
+                      @for (level of levels; track level) {
+                        <span class="dot" [class.on]="level <= c.default_intensity"></span>
+                      }
+                    </span>
+                    @if (c.tags.length > 0) {
+                      <span class="tags">
+                        @for (tag of c.tags; track tag) {
+                          <span class="tag">{{ tag }}</span>
+                        }
+                      </span>
+                    }
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  }
+}

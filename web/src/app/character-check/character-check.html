@@ -1,0 +1,41 @@
+<h1>Comprobar un JSON</h1>
+<p class="lead">
+  Pega o sube el JSON de un personaje y comprueba si es válido antes de añadirlo.
+  <strong>Aquí no se guarda nada.</strong>
+</p>
+
+<app-json-editor [value]="draft.text()" (valueChange)="draft.edit($event)" />
+
+<div class="run">
+  <button type="button" class="btn" [disabled]="draft.status().kind === 'checking'" (click)="draft.check()">
+    <svg lucideBadgeCheck [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+    {{ draft.status().kind === 'checking' ? 'Comprobando…' : 'Comprobar' }}
+  </button>
+</div>
+
+<div class="result" aria-live="polite">
+  @switch (draft.status().kind) {
+    @case ('valid') {
+      <p class="ok" role="status">
+        <svg lucideBadgeCheck [size]="20" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        El paquete es válido. No se ha guardado nada.
+      </p>
+    }
+    @case ('invalid') {
+      @if (draft.status(); as s) {
+        @if (s.kind === 'invalid') {
+          <app-error-list [errors]="s.errors" />
+        }
+      }
+    }
+    @case ('failed') {
+      @if (draft.status(); as s) {
+        @if (s.kind === 'failed') {
+          <p class="failed" role="alert">
+            <strong>No se pudo comprobar.</strong> {{ s.message }}
+          </p>
+        }
+      }
+    }
+  }
+</div>

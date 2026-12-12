@@ -1,0 +1,56 @@
+<h1>Añadir un personaje</h1>
+<p class="lead">
+  Escribe, pega o sube el JSON del personaje. Primero se comprueba y, solo si es válido,
+  podrás guardarlo. Para empezar desde cero, usa la plantilla.
+</p>
+
+<app-json-editor [value]="draft.text()" (valueChange)="draft.edit($event)" />
+
+<div class="run">
+  <button type="button" class="btn secondary" [disabled]="draft.status().kind === 'checking' || draft.saving()" (click)="draft.check()">
+    <svg lucideBadgeCheck [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+    {{ draft.status().kind === 'checking' ? 'Comprobando…' : 'Comprobar' }}
+  </button>
+
+  <button type="button" class="btn primary" [disabled]="!draft.canSave()" (click)="draft.save()">
+    <svg lucideSave [size]="18" [strokeWidth]="1.75" aria-hidden="true"></svg>
+    {{ draft.saving() ? 'Guardando…' : 'Guardar personaje' }}
+  </button>
+
+  @if (!draft.canSave() && !draft.saving()) {
+    <span class="hint">Comprueba el JSON para poder guardarlo.</span>
+  }
+</div>
+
+<div class="result" aria-live="polite">
+  @switch (draft.status().kind) {
+    @case ('valid') {
+      <p class="ok" role="status">
+        <svg lucideBadgeCheck [size]="20" [strokeWidth]="1.75" aria-hidden="true"></svg>
+        El paquete es válido. Ya puedes guardarlo.
+      </p>
+    }
+    @case ('invalid') {
+      @if (draft.status(); as s) {
+        @if (s.kind === 'invalid') {
+          <app-error-list [errors]="s.errors" />
+        }
+      }
+    }
+    @case ('failed') {
+      @if (draft.status(); as s) {
+        @if (s.kind === 'failed') {
+          <p class="failed" role="alert">
+            <strong>No se pudo comprobar.</strong> {{ s.message }}
+          </p>
+        }
+      }
+    }
+  }
+
+  @if (draft.saveError(); as message) {
+    <p class="failed" role="alert">
+      <strong>No se pudo guardar.</strong> {{ message }} El contenido del editor se conserva: puedes reintentarlo.
+    </p>
+  }
+</div>

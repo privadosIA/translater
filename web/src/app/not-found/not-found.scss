@@ -1,0 +1,19 @@
+.page {
+  padding: var(--space-7) 0;
+  text-align: center;
+}
+
+.code {
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-heading);
+  font-size: 4rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.back {
+  display: inline-block;
+  margin-top: var(--space-3);
+}
