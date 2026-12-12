@@ -18,6 +18,23 @@ resultado; sin semilla, cada ejecución es distinta. El formato de un personaje
 está en [docs/formato-personaje.md](docs/formato-personaje.md) y el
 funcionamiento del motor en [docs/traduccion.md](docs/traduccion.md).
 
+## API HTTP
+
+```sh
+mkdir -p mis-personajes
+TRANSLATER_ADMIN_TOKEN=un-token-de-16-o-mas-caracteres go run ./cmd/api -dir ./mis-personajes
+```
+
+```sh
+curl -s localhost:8080/api/characters
+curl -s localhost:8080/api/translate -H 'Content-Type: application/json' \
+  -d '{"character": "chiquito", "text": "Hola amigo", "intensity": 3, "seed": 1}'
+```
+
+Sin `TRANSLATER_ADMIN_TOKEN` el servidor es de solo lectura. Con él se pueden
+comprobar y crear personajes en caliente (`Authorization: Bearer <token>`). Las
+rutas, los errores y la seguridad están en [docs/api.md](docs/api.md).
+
 ## Flujo de trabajo
 
 El proyecto usa [OpenSpec](https://github.com/Fission-AI/OpenSpec). Cada cambio

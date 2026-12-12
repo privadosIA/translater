@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/privadosIA/translater/character"
 )
@@ -54,6 +55,9 @@ type Server struct {
 	mux     *http.ServeMux
 	handler http.Handler
 	routes  []Route
+
+	// translators guarda el traductor de cada personaje, por id.
+	translators sync.Map
 }
 
 // New construye el servidor. Falla si no hay catálogo o si el token es demasiado corto.
@@ -122,4 +126,5 @@ func (s *Server) handle(pattern string, methods map[string]http.HandlerFunc) {
 // propio archivo.
 func (s *Server) registerRoutes() {
 	s.registerCharacterRoutes()
+	s.registerTranslateRoutes()
 }

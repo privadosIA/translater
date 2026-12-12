@@ -4,6 +4,56 @@ Todas las rutas cuelgan de `/api`. Las peticiones y respuestas son JSON
 (`application/json; charset=utf-8`). Las lecturas y la traducción no necesitan
 token; comprobar y crear un personaje sí (ver [Escritura y token](#escritura-y-token)).
 
+## Arrancar el servidor
+
+```sh
+mkdir -p mis-personajes
+TRANSLATER_ADMIN_TOKEN=un-token-de-16-o-mas-caracteres go run ./cmd/api -dir ./mis-personajes
+```
+
+| Opción | Variable de entorno | Por defecto | Significado |
+|---|---|---|---|
+| `-addr` | `TRANSLATER_ADDR` | `127.0.0.1:8080` | Dirección en la que escucha. |
+| `-dir` | `TRANSLATER_DIR` | (ninguna) | Carpeta donde se guardan los personajes creados y de la que se cargan los añadidos a mano. Debe existir. Sin ella no se pueden crear personajes. |
+| `-max-characters` | `TRANSLATER_MAX_CHARACTERS` | `200` | Máximo de personajes del catálogo, los de serie incluidos. |
+| (solo entorno) | `TRANSLATER_ADMIN_TOKEN` | (ninguno) | Token de escritura, de al menos 16 caracteres. Sin él, el servidor es de **solo lectura**. |
+
+Una opción de la línea de comandos gana a su variable de entorno. El token solo se
+lee del entorno, porque una opción quedaría visible en la lista de procesos.
+
+El servidor se niega a arrancar si una opción no es válida, si la carpeta no
+existe, si el token es demasiado corto o si algún paquete de la carpeta es
+inválido o repite el `id` de otro (cada error sale con su archivo y su campo).
+Con `Ctrl+C` o `SIGTERM` deja de aceptar conexiones, deja terminar las peticiones
+en curso durante 10 segundos como máximo y sale con código 0. (`go run` no reenvía
+`SIGTERM` al servidor: con `go run` usa `Ctrl+C`, o compila el binario con `go build ./cmd/api`.)
+
+**Los archivos que se coloquen a mano en la carpeta se ven al reiniciar**, no antes.
+
+### Seguridad
+
+- Escucha solo en `127.0.0.1` por defecto. El token viaja en claro por HTTP: para
+  exponer el servidor, ponle delante un proxy inverso con **HTTPS** y, si hace
+  falta, limitación de ritmo.
+- No se envían cabeceras CORS. Para desarrollar con otra aplicación en el
+  navegador, usa un proxy (ver más abajo) en lugar de abrir el origen.
+- El registro (`log/slog`, en la salida de errores) lleva una línea por petición con
+  método, ruta, código, duración e identificador. Nunca incluye cuerpos, cadenas de
+  consulta, cabeceras ni el token.
+
+### Desarrollo con Angular
+
+El servidor de desarrollo de Angular reenvía `/api` al servidor Go, así que el
+navegador solo habla con un origen y no hace falta CORS. En `proxy.conf.json`:
+
+```json
+{
+  "/api": { "target": "http://127.0.0.1:8080", "secure": false }
+}
+```
+
+y `ng serve --proxy-config proxy.conf.json`.
+
 ## Formato de los errores
 
 Toda respuesta de error tiene esta forma:
@@ -34,6 +84,7 @@ la causa queda en el registro del servidor, junto al `X-Request-Id` de la respue
 | `GET /api/characters/{id}` | abierto | Detalle de un personaje. |
 | `POST /api/characters/check` | token | Comprueba un JSON de personaje sin guardarlo. |
 | `POST /api/characters` | token | Crea un personaje. |
+| `POST /api/translate` | abierto | Traduce un texto con un personaje. |
 
 ### `GET /api/health`
 
@@ -126,3 +177,32 @@ El `meta.id` solo admite minúsculas, dígitos y guiones, hasta 64 caracteres, a
 que nunca puede salirse de la carpeta de personajes. Un archivo colocado a mano en
 la carpeta no se ve hasta reiniciar, pero tampoco se sobrescribe: crear un
 personaje con su mismo `id` responde `409`.
+
+## Traducir
+
+### `POST /api/translate`
+
+```json
+{"character": "chiquito", "text": "Hola amigo", "intensity": 3, "seed": 1}
+```
+
+`character` y `text` son obligatorios. `intensity` (de 1 a 5) es opcional y, si no
+se envía, se usa la del personaje. `seed` es opcional, un entero no negativo: con
+la misma semilla el resultado es siempre el mismo; sin ella, cambia en cada llamada.
+No hace falta token.
+
+```json
+{"character": "chiquito", "text": "Pecador pecador…", "intensity": 3, "seed": 1}
+```
+
+`intensity` es la efectiva (la del personaje si no se envió) y `seed` solo aparece
+si se envió. El resultado es el mismo que da `cmd/translate` y el paquete
+`translate` con esos parámetros.
+
+| Resultado | Respuesta |
+|---|---|
+| El personaje no existe | `404` `not_found` |
+| Falta `character` o `text`, hay campos desconocidos o un tipo incorrecto (por ejemplo, `seed` negativo o con decimales), o el JSON está mal formado | `400` `invalid_request` |
+| `intensity` fuera de 1 a 5 | `400` `invalid_intensity` |
+| El texto supera 50 000 bytes o contiene los caracteres reservados U+F0000 a U+FFFFD | `400` `invalid_text` |
+| Una regla del personaje descarta texto protegido (una URL, un correo, un número…) | `422` `translation_failed`, con el nombre de la regla |
