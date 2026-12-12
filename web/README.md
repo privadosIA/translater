@@ -47,9 +47,12 @@ Son las del propietario del proyecto y las hace cumplir `npm run check:conventio
 
 ```
 src/app/
-  character-list/  character-detail/  character-check/  character-add/   # una carpeta por componente
+  translate-demo/  character-list/  character-detail/  character-edit/   # una carpeta por componente
+  character-check/ character-add/   compare-panel/     server-summary/
+  demo-shortcuts/  token-field/     not-found/
   shared/          error-list/  json-editor/  source-link/  auto-animate/ # lo común
-  services/        character-api.service.ts                               # servicios
+                   copy-button/  translation-card/  origin-badge/  motion/
+  services/        character-api.service.ts  demo.service.ts  draft.service.ts  # servicios
 src/styles.scss    # tokens de diseño (variables CSS) y reglas base
 src/styles/        # mixins SCSS compartidos
 ```
@@ -61,7 +64,17 @@ comprobador avisa para que valores moverlo.
 
 Todo el aspecto sale de los tokens de `src/styles.scss` (paleta tintada con acento
 ámbar, tema claro y oscuro, tipografía Plus Jakarta Sans y Geist autoalojadas). Las
-reglas de animación están en el [CLAUDE.md](../CLAUDE.md) de la raíz.
+reglas de movimiento son estas:
+
+- `appAutoAnimate` (`src/app/shared/auto-animate/`) en las listas dinámicas y en los
+  contenedores con `@if` / `@for`, para transiciones suaves del DOM.
+- `motion` con física de muelle (`spring`) o la curva `cubic-bezier(0.16, 1, 0.3, 1)`;
+  nunca animaciones lineales ni el antiguo `@angular/animations`.
+- Microinteracciones táctiles en todo botón y tarjeta interactivos: elevación al pasar
+  el ratón, hundimiento al pulsar y sombra suave (mixin `interactive` en
+  `src/styles/_mixins.scss`).
+- Se respeta siempre `prefers-reduced-motion`: la hoja global anula transiciones y
+  animaciones, y las utilidades de `motion` no animan si el usuario lo pide.
 
 ## Probarla con la API real
 
