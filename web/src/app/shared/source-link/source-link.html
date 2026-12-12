@@ -1,0 +1,5 @@
+@if (href(); as url) {
+  <a class="link" [href]="url" target="_blank" rel="noopener noreferrer">{{ source() }}</a>
+} @else {
+  <span class="note">{{ source() }}</span>
+}

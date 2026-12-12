@@ -1,0 +1,16 @@
+@if (errors().length > 0) {
+  <section class="errors" role="alert" aria-labelledby="errors-title">
+    <h3 id="errors-title" class="title">{{ summary() }}</h3>
+    <ol class="list" appAutoAnimate>
+      @for (error of errors(); track $index) {
+        <li class="item">
+          <span class="file">{{ error.file }}</span>
+          @if (error.path) {
+            <code class="path">{{ error.path }}</code>
+          }
+          <span class="message">{{ error.message }}</span>
+        </li>
+      }
+    </ol>
+  </section>
+}
