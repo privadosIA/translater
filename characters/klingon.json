@@ -3,7 +3,7 @@
   "meta": {
     "id": "klingon",
     "name": "Klingon",
-    "description": "Jerga guerrera al estilo del idioma klingon (tlhIngan Hol) de Star Trek: vocabulario básico, gritos de batalla e insultos.",
+    "description": "Jerga guerrera al estilo del idioma klingon (tlhIngan Hol) de Star Trek: vocabulario básico, gritos de batalla e insultos. Traduce texto en español y en inglés.",
     "default_intensity": 3,
     "tags": ["ficción", "star-trek", "idioma"],
     "preserve_case": false,
@@ -12,6 +12,7 @@
       "https://github.com/zrajm/klingonska.org/blob/master/site/dict/dict.zdb",
       "Vocabulario verificado en el Klingon Pocket Dictionary de Klingonska Akademien (zrajm), licencia CC BY-SA 3.0. La frase «Heghlu'meH QaQ jajvam» consta en ese diccionario, citada de The Klingon Way (p. 69).",
       "El idioma klingon es obra de Marc Okrand; Klingon y Star Trek son marcas de sus titulares. Este paquete es una imitación humorística, sin vínculo oficial.",
+      "Las claves en inglés de direct_map son las glosas inglesas (campo «en:») de esas mismas entradas del diccionario: «friend» para jup, «warrior» para SuvwI', «ship» y «vessel» para Duj, «victory» y «triumph» para yay, etc. «well» no se mapea porque el diccionario no lo equipara con maj; «well done» sí, con majQa'.",
       "Los emparejamientos de direct_map, las reglas regex y los inyectores son decisiones de estilo propias. El klingon distingue mayúsculas y minúsculas (Q y q son sonidos distintos): el motor no debe cambiar la capitalización de estas palabras."
     ]
   },
@@ -47,7 +48,44 @@
     "débil": "puj",
     "beber": "tlhutlh",
     "amor": "bang",
-    "klingon": "tlhIngan"
+    "klingon": "tlhIngan",
+
+    "hello": "nuqneH",
+    "hi": "nuqneH",
+    "yes": "HIja'",
+    "i refuse": "Qo'",
+    "i won't": "Qo'",
+    "i": "jIH",
+    "me": "jIH",
+    "you": "SoH",
+    "we": "maH",
+    "us": "maH",
+    "good": "QaQ",
+    "very good": "majQa'",
+    "well done": "majQa'",
+    "friend": "jup",
+    "warrior": "SuvwI'",
+    "honour": "batlh",
+    "battle": "may'",
+    "die": "Hegh",
+    "kill": "HoH",
+    "live": "yIn",
+    "today": "DaHjaj",
+    "day": "jaj",
+    "blood": "'Iw",
+    "ship": "Duj",
+    "vessel": "Duj",
+    "captain": "HoD",
+    "enemy": "jagh",
+    "coward": "nuch",
+    "fool": "qoH",
+    "victory": "yay",
+    "triumph": "yay",
+    "success": "Qapla'",
+    "strong": "HoS",
+    "weak": "puj",
+    "drink": "tlhutlh",
+    "love": "bang"
   },
   "wildcards": {
     "apelativo": ["SuvwI'", "jup", "HoD"],
@@ -59,6 +97,12 @@
     {
       "name": "sin-por-favor",
       "pattern": "(?i),?\\s*por favor,?",
+      "replace": "",
+      "scope": "sentence"
+    },
+    {
+      "name": "sin-please",
+      "pattern": "(?i)^please,?\\s*|,?\\s*please,?",
       "replace": "",
       "scope": "sentence"
     },

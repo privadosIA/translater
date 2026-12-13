@@ -454,3 +454,39 @@ func TestCaballerosNiShoutNiAtEveryIntensity(t *testing.T) {
 		}
 	}
 }
+
+func TestKlingonUnderstandsEnglish(t *testing.T) {
+	tr := seriesTranslator(t, "klingon")
+	// Las mayúsculas del inglés no cambian el resultado: el klingon conserva las suyas.
+	for level := 1; level <= 5; level++ {
+		for s := uint64(0); s < 50; s++ {
+			for _, in := range []string{"Hello friend, good warrior!", "HELLO FRIEND, GOOD WARRIOR!", "hello friend, good warrior!"} {
+				got, err := tr.Translate(in, translate.Options{Intensity: level, Seed: u64(s)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, word := range []string{"nuqneH", "jup", "QaQ", "SuvwI'"} {
+					if !strings.Contains(got, word) {
+						t.Fatalf("nivel %d, semilla %d, %q: falta %q exacta en %q", level, s, in, word, got)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestKlingonDropsPleaseInEnglish(t *testing.T) {
+	tr := seriesTranslator(t, "klingon")
+	for _, in := range []string{"Please, bring the ship.", "Bring the ship, please.", "Bring the ship, please, today."} {
+		got, err := tr.Translate(in, translate.Options{Intensity: 1, Seed: u64(1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(strings.ToLower(got), "please") {
+			t.Errorf("%q → %q: «please» debería haberse quitado", in, got)
+		}
+		if !strings.Contains(got, "Duj") {
+			t.Errorf("%q → %q: «ship» debería ser «Duj»", in, got)
+		}
+	}
+}
