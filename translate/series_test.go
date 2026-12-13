@@ -50,7 +50,7 @@ func seriesTranslator(tb testing.TB, id string) *translate.Translator {
 func u64(n uint64) *uint64 { return &n }
 
 // seriesIDs son todos los paquetes de serie.
-var seriesIDs = []string{"chef-sueco", "chiquito", "eugenio", "klingon", "pijus-magnificus", "pipeta", "poncio-pilatos", "yoda"}
+var seriesIDs = []string{"caballeros-ni", "chef-sueco", "chiquito", "eugenio", "klingon", "pijus-magnificus", "pipeta", "poncio-pilatos", "yoda"}
 
 const sampleText = "Hola amigo, no puedo ir. ¿Vienes mañana? Gracias, por favor. ¡Adiós!"
 
@@ -74,6 +74,9 @@ var golden = []struct {
 	{"yoda", 3, "Hola amigo, no puedo ir. Hmm, hmm. ¿Vienes mañana? Hmm, hmm. Gracias, por favor. Hmm. ¡Adiós!"},
 	{"yoda", 5, "Hola amigo, no puedo ir. Hmm, hmm. ¿Vienes mañana? Hmm, hmm. Gracias, por favor. Hmm. ¡Adiós!"},
 	{"klingon", 5, "nuqneH. nuqneH jup, ghobe' puedo ir. ¿Vienes SuvwI' mañana, Qu'vatlh, majQa'? Gracias. Qapla'! SuvwI', ¡Adiós! Heghlu'meH HoD QaQ nuch jajvam!"},
+	{"caballeros-ni", 1, "Hola amigo, no puedo ir. ¿Vienes mañana? Gracias, por favor. ¡Adiós! ¡Ekke Ekke Ekke Ekke Ptang Zoo Boing!"},
+	{"caballeros-ni", 3, "¡Ni, ni, ni! Hola amigo, no ¡Peng! puedo ir. ¿Vienes mañana? ¡Ni, ni, ni! Gracias, por ¡Ni! favor. ¡Adiós!"},
+	{"caballeros-ni", 5, "¡Ni, ni, ni! Hola amigo, no ¡Peng! puedo ir. ¿Vienes ¡Ni! mañana? ¡Ni, ni, ni! ¡NI! Gracias, por ¡Peng! favor. ¡Ni, ni, ni! ¡Adiós!"},
 	{"chef-sueco", 1, "Hola amigo, no puedo ir. ¿Vienes mañana? Gracias, por favor. ¡Adiós! Börk, börk, börk!"},
 	{"chef-sueco", 3, "Höla amigö, nö puedo ir. ¿Vienes mañana? Gracias, pör favör. Börk, börk, börk! ¡Adiós!"},
 	{"chef-sueco", 5, "Höla amigö, nö puedo ir. ¿Vienes börk mañana? Börk, börk, börk! Gracias, pör börk favör. Börk, börk, börk! ¡Adiós! Börk, börk, börk!"},
@@ -408,6 +411,46 @@ func TestChefSuecoAddsDiaeresisOnlyToO(t *testing.T) {
 		}
 		if !found {
 			t.Errorf("%q: ninguna de 50 semillas produjo «ö»", in)
+		}
+	}
+}
+
+func TestCaballerosNiAskForAShrubberyWithTheRightGender(t *testing.T) {
+	tr := seriesTranslator(t, "caballeros-ni")
+	tests := []struct{ in, want string }{
+		{"Quiero un arbusto.", "Quiero una almáciga."},
+		{"Los arbustos y otro arbusto.", "Las almácigas y otra almáciga."},
+		{"Un Arbusto.", "Una almáciga."},
+		{"We need a bush and a shrub.", "We need a shrubbery and a shrubbery."},
+	}
+	for _, tt := range tests {
+		// A intensidad 1 solo puede haber un inyector en todo el texto (al principio o al
+		// final): se comprueba que lo esencial del texto esté en la salida.
+		for s := uint64(0); s < 30; s++ {
+			got, err := tr.Translate(tt.in, translate.Options{Intensity: 1, Seed: u64(s)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(got, strings.TrimSuffix(tt.want, ".")) {
+				t.Fatalf("semilla %d: %q → %q, quería que contuviera %q", s, tt.in, got, tt.want)
+			}
+		}
+	}
+}
+
+func TestCaballerosNiShoutNiAtEveryIntensity(t *testing.T) {
+	tr := seriesTranslator(t, "caballeros-ni")
+	for level := 1; level <= 5; level++ {
+		found := false
+		for s := uint64(0); s < 50 && !found; s++ {
+			got, err := tr.Translate("Hola amigo. ¿Vienes mañana? Gracias.", translate.Options{Intensity: level, Seed: u64(s)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			found = strings.Contains(strings.ToLower(got), "ni")
+		}
+		if !found {
+			t.Errorf("intensidad %d: ninguna de 50 semillas produjo un «Ni»", level)
 		}
 	}
 }

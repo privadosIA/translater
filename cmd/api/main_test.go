@@ -422,7 +422,7 @@ func TestFolderCopyOfASeriesCharacterReplacesIt(t *testing.T) {
 	if code, body := s.do(t, "GET", "/api/characters/chiquito", "", nil); code != 200 || !strings.Contains(body, `"name":"Copia"`) {
 		t.Errorf("detalle: %d %s", code, body)
 	}
-	if code, body := s.do(t, "GET", "/api/health", "", nil); code != 200 || !strings.Contains(body, `"characters":8`) {
+	if code, body := s.do(t, "GET", "/api/health", "", nil); code != 200 || !strings.Contains(body, `"characters":9`) {
 		t.Errorf("la copia no debe contarse dos veces: %d %s", code, body)
 	}
 }

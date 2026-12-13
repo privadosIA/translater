@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "caballeros-ni",
+    "name": "Los caballeros que dicen Ni",
+    "description": "Al estilo de los Caballeros que dicen «¡Ni!» (Los caballeros de la mesa cuadrada): gritos de «Ni», «Peng» y «Neee-Wom», obsesión por el arbusto y su canto «Ekke Ekke Ekke Ekke Ptang Zoo Boing».",
+    "default_intensity": 3,
+    "tags": [
+      "ficción",
+      "monty python",
+      "cine",
+      "muletilla"
+    ],
+    "sources": [
+      "https://es.wikipedia.org/wiki/Caballeros_que_dicen_N%C3%AD",
+      "https://en.wikipedia.org/wiki/Knights_Who_Say_%22Ni!%22",
+      "De esas fuentes salen: que los caballeros imponen su poder gritando «Ni!»; que su líder dice ser el guardián de las palabras sagradas «Ni», «Peng» y «Neee-Wom»; que piden un «shrubbery» (en la Wikipedia en español, una «almáciga») y después otro; y que se rebautizan como los Caballeros que dicen «Ekke Ekke Ekke Ekke Ptang Zoo Boing». Los datos de Wikipedia se usan bajo CC BY-SA 4.0; no se copia ninguna réplica.",
+      "Ninguna fuente consultada documenta el doblaje español: «almáciga» es el término de la Wikipedia en español y no se sabe si es el del doblaje. Cambiar «arbusto» por «almáciga» (con el artículo en femenino) y «shrub»/«bush» por «shrubbery», la mezcla de las palabras sagradas y las mayúsculas del grito son decisiones de estilo propias. Los inyectores son los mismos con texto en español y en inglés porque el paquete no puede distinguir el idioma, así que solo llevan palabras que no dependen de él. No hay reglas regex: nada documenta un patrón de habla más allá de los gritos."
+    ]
+  },
+  "direct_map": {
+    "un arbusto": "una almáciga",
+    "el arbusto": "la almáciga",
+    "otro arbusto": "otra almáciga",
+    "unos arbustos": "unas almácigas",
+    "los arbustos": "las almácigas",
+    "arbusto": "almáciga",
+    "arbustos": "almácigas",
+    "shrub": "shrubbery",
+    "bush": "shrubbery"
+  },
+  "wildcards": {
+    "grito": [
+      "¡Ni!",
+      "¡NI!",
+      "¡Ni, ni, ni!"
+    ],
+    "palabra_sagrada": [
+      "¡Ni!",
+      "¡Peng!",
+      "¡Neee-Wom!"
+    ],
+    "canto": [
+      "¡Ekke Ekke Ekke Ekke Ptang Zoo Boing!"
+    ]
+  },
+  "injectors": {
+    "prefix": [
+      "{palabra_sagrada}",
+      "{grito}"
+    ],
+    "middle": [
+      "¡Ni!",
+      "¡Peng!"
+    ],
+    "suffix": [
+      "{grito}",
+      "{palabra_sagrada}",
+      "{canto}"
+    ]
+  }
+}

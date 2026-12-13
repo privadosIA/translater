@@ -75,7 +75,7 @@ func TestList(t *testing.T) {
 	}
 	lines := strings.Split(strings.TrimSpace(out), "\n")
 	want := []string{
-		"chef-sueco\tChef Sueco", "chiquito\tChiquito", "eugenio\tEugenio", "klingon\tKlingon",
+		"caballeros-ni\tLos caballeros que dicen Ni", "chef-sueco\tChef Sueco", "chiquito\tChiquito", "eugenio\tEugenio", "klingon\tKlingon",
 		"pijus-magnificus\tPijus Magnificus", "pipeta\tPipeta", "poncio-pilatos\tPoncio Pilatos", "yoda\tYoda",
 	}
 	if len(lines) != len(want) {

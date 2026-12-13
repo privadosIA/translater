@@ -70,7 +70,7 @@ func TestListWithEmbeddedCharacters(t *testing.T) {
 	for _, c := range got.Characters {
 		ids = append(ids, c.ID)
 	}
-	if strings.Join(ids, ",") != "chef-sueco,chiquito,eugenio,klingon,pijus-magnificus,pipeta,poncio-pilatos,yoda" {
+	if strings.Join(ids, ",") != "caballeros-ni,chef-sueco,chiquito,eugenio,klingon,pijus-magnificus,pipeta,poncio-pilatos,yoda" {
 		t.Errorf("ids = %v", ids)
 	}
 }

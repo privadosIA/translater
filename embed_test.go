@@ -13,15 +13,18 @@ import (
 // Magnificus y Poncio Pilatos se reducen a un defecto del habla (ceceo y «r»
 // como «w»): ninguna fuente documenta un léxico, categorías de palabras ni
 // muletillas que ponerles, y no se inventan para rellenar el bloque. El Chef
-// Sueco solo tiene documentada su canción y su falso sueco, sin léxico.
+// Sueco solo tiene documentada su canción y su falso sueco, sin léxico. Los
+// Caballeros que dicen Ni solo tienen documentados sus gritos y su canto, sin
+// patrón de habla que convertir en reglas.
 var unusedBlocks = map[string]map[string]bool{
 	"yoda":             {"direct_map": true, "wildcards": true},
+	"caballeros-ni":    {"regex_rules": true},
 	"chef-sueco":       {"direct_map": true},
 	"pijus-magnificus": {"direct_map": true, "wildcards": true, "injectors": true},
 	"poncio-pilatos":   {"direct_map": true, "wildcards": true, "injectors": true},
 }
 
-var seriesIDs = []string{"chef-sueco", "chiquito", "eugenio", "klingon", "pijus-magnificus", "pipeta", "poncio-pilatos", "yoda"}
+var seriesIDs = []string{"caballeros-ni", "chef-sueco", "chiquito", "eugenio", "klingon", "pijus-magnificus", "pipeta", "poncio-pilatos", "yoda"}
 
 func TestEmbeddedCharacters(t *testing.T) {
 	cat, err := character.Load(character.Source{Name: "embebido", FS: translater.Characters()})
