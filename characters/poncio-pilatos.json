@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "poncio-pilatos",
+    "name": "Poncio Pilatos",
+    "description": "Al estilo de Poncio Pilatos en La vida de Brian: su defecto del habla con la «r», que pronuncia como «w» («welease Bwian»).",
+    "default_intensity": 3,
+    "tags": [
+      "ficción",
+      "monty python",
+      "cine",
+      "rotacismo"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Monty_Python%27s_Life_of_Brian",
+      "https://es.wikipedia.org/wiki/La_vida_de_Brian",
+      "https://www.ecured.cu/La_vida_de_Brian",
+      "De esas fuentes salen: que Pilatos tiene un defecto del habla con la letra «r» (la multitud grita nombres con «r» para burlarse de él; en español, «nombres que empiezan con la letra erre») y el único ejemplo literal de su pronunciación en las fuentes, «welease Bwian» (Wikipedia en inglés). Los datos de Wikipedia se usan bajo CC BY-SA 4.0; la licencia de EcuRed no consta en el contenido leído, así que de ahí solo se toma el dato, no el texto.",
+      "Ninguna fuente consultada documenta cómo resolvió el doblaje español ese defecto (no se pudieron leer los trabajos académicos sobre el doblaje). Sustituir la «r» por «w» en español es una decisión de estilo propia tomada del ejemplo del original; no hay direct_map, comodines ni inyectores porque nada documenta un léxico ni muletillas. La sustitución sirve igual con texto en español que en inglés (el original)."
+    ]
+  },
+  "regex_rules": [
+    {
+      "name": "r-ocasional",
+      "pattern": "r+",
+      "replace": "w",
+      "scope": "word",
+      "probability": 0.5,
+      "min_intensity": 1
+    },
+    {
+      "name": "r-ocasional-mayuscula",
+      "pattern": "R+",
+      "replace": "W",
+      "scope": "word",
+      "probability": 0.5,
+      "min_intensity": 1
+    },
+    {
+      "name": "r-siempre",
+      "pattern": "r+",
+      "replace": "w",
+      "scope": "word",
+      "min_intensity": 3
+    },
+    {
+      "name": "r-siempre-mayuscula",
+      "pattern": "R+",
+      "replace": "W",
+      "scope": "word",
+      "min_intensity": 3
+    }
+  ]
+}

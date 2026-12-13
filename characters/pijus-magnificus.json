@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "pijus-magnificus",
+    "name": "Pijus Magnificus",
+    "description": "Al estilo de Pijus Magnificus (La vida de Brian), el centurión amigo de Pilatos: habla con un ceceo muy marcado (en inglés, un lisp).",
+    "default_intensity": 3,
+    "tags": [
+      "ficción",
+      "monty python",
+      "cine",
+      "ceceo"
+    ],
+    "sources": [
+      "https://es.wikipedia.org/wiki/La_vida_de_Brian",
+      "https://www.ecured.cu/La_vida_de_Brian",
+      "https://en.wikipedia.org/wiki/Monty_Python%27s_Life_of_Brian",
+      "De esas fuentes salen: que Pijus Magnificus (Biggus Dickus en el original) es un centurión de alto rango amigo de Pilatos y que habla con un «ceceo grave» (en inglés, «his friend Biggus's lisp»). Los datos de Wikipedia se usan bajo CC BY-SA 4.0; la licencia de EcuRed no consta en el contenido leído, así que de ahí solo se toma el dato, no el texto.",
+      "Ninguna fuente consultada recoge réplicas del doblaje español de Pijus ni explica cómo se escribe su ceceo. Escribir la «s» como «th» (grafía habitual del lisp inglés y que en castellano se lee como el ceceo) es una decisión de estilo propia; funciona igual con texto en español que en inglés. No hay direct_map, comodines ni inyectores porque nada documenta un léxico ni muletillas."
+    ]
+  },
+  "regex_rules": [
+    {
+      "name": "ceceo-ocasional-minuscula",
+      "pattern": "s",
+      "replace": "th",
+      "scope": "word",
+      "probability": 0.4,
+      "min_intensity": 1
+    },
+    {
+      "name": "ceceo-ocasional-mayuscula-seguida-de-minuscula",
+      "pattern": "S(\\p{Ll})",
+      "replace": "Th${1}",
+      "scope": "word",
+      "probability": 0.4,
+      "min_intensity": 1
+    },
+    {
+      "name": "ceceo-ocasional-mayuscula-sola-o-entre-mayusculas",
+      "pattern": "S([^\\p{Ll}]|$)",
+      "replace": "TH${1}",
+      "scope": "word",
+      "probability": 0.4,
+      "min_intensity": 1
+    },
+    {
+      "name": "ceceo-grave-minuscula",
+      "pattern": "s",
+      "replace": "th",
+      "scope": "word",
+      "min_intensity": 3
+    },
+    {
+      "name": "ceceo-grave-mayuscula-seguida-de-minuscula",
+      "pattern": "S(\\p{Ll})",
+      "replace": "Th${1}",
+      "scope": "word",
+      "min_intensity": 3
+    },
+    {
+      "name": "ceceo-grave-mayuscula-sola-o-entre-mayusculas",
+      "pattern": "S([^\\p{Ll}]|$)",
+      "replace": "TH${1}",
+      "scope": "word",
+      "min_intensity": 3
+    }
+  ]
+}

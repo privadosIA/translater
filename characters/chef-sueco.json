@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "chef-sueco",
+    "name": "Chef Sueco",
+    "description": "Al estilo del Chef Sueco de los Teleñecos: un falso sueco ininteligible, con diéresis por todas partes y su «Börk, börk, börk!» al final.",
+    "default_intensity": 3,
+    "tags": [
+      "ficción",
+      "muppets",
+      "cocina"
+    ],
+    "sources": [
+      "https://es.wikipedia.org/wiki/El_cocinero_sueco",
+      "https://en.wikipedia.org/wiki/Swedish_Chef",
+      "De esas fuentes salen: que el personaje habla un falso sueco ininteligible que solo imita la fonología y la prosodia suecas, sin decir nada en particular, y que su canción de apertura termina siempre con el latiguillo «Börk, börk, börk!» (con diéresis en la grafía española). Los datos de Wikipedia se usan bajo CC BY-SA 4.0; no se copia ninguna réplica ni canción.",
+      "Ninguna fuente consultada documenta reglas fonéticas concretas ni un doblaje español del personaje. Cambiar la «o» por «ö» (tomado de la grafía «Börk») y repetir «börk» entre palabras son decisiones de estilo propias; no hay direct_map porque nada documenta un léxico. Las reglas no dependen del idioma: sirven igual con texto en español que en inglés."
+    ]
+  },
+  "wildcards": {
+    "cancion": [
+      "Börk, börk, börk!"
+    ]
+  },
+  "regex_rules": [
+    {
+      "name": "o-con-dieresis",
+      "pattern": "o",
+      "replace": "ö",
+      "scope": "word",
+      "probability": 0.6,
+      "min_intensity": 2
+    },
+    {
+      "name": "o-mayuscula-con-dieresis",
+      "pattern": "O",
+      "replace": "Ö",
+      "scope": "word",
+      "probability": 0.6,
+      "min_intensity": 2
+    }
+  ],
+  "injectors": {
+    "middle": [
+      "börk"
+    ],
+    "suffix": [
+      "{cancion}"
+    ]
+  }
+}

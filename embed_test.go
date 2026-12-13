@@ -9,12 +9,19 @@ import (
 )
 
 // unusedBlocks son los bloques que un paquete de serie deja vacíos a propósito.
-// Yoda es un personaje de sintaxis (reordena frases y añade «Hmm»): ninguna
-// fuente documenta un léxico ni categorías de palabras que ponerle, y no se
-// inventan para rellenar el bloque.
+// Yoda es un personaje de sintaxis (reordena frases y añade «Hmm»), y Pijus
+// Magnificus y Poncio Pilatos se reducen a un defecto del habla (ceceo y «r»
+// como «w»): ninguna fuente documenta un léxico, categorías de palabras ni
+// muletillas que ponerles, y no se inventan para rellenar el bloque. El Chef
+// Sueco solo tiene documentada su canción y su falso sueco, sin léxico.
 var unusedBlocks = map[string]map[string]bool{
-	"yoda": {"direct_map": true, "wildcards": true},
+	"yoda":             {"direct_map": true, "wildcards": true},
+	"chef-sueco":       {"direct_map": true},
+	"pijus-magnificus": {"direct_map": true, "wildcards": true, "injectors": true},
+	"poncio-pilatos":   {"direct_map": true, "wildcards": true, "injectors": true},
 }
+
+var seriesIDs = []string{"chef-sueco", "chiquito", "eugenio", "klingon", "pijus-magnificus", "pipeta", "poncio-pilatos", "yoda"}
 
 func TestEmbeddedCharacters(t *testing.T) {
 	cat, err := character.Load(character.Source{Name: "embebido", FS: translater.Characters()})
@@ -27,7 +34,7 @@ func TestEmbeddedCharacters(t *testing.T) {
 	for i, c := range list {
 		ids[i] = c.Meta.ID
 	}
-	for _, want := range []string{"chiquito", "eugenio", "klingon", "yoda"} {
+	for _, want := range seriesIDs {
 		if !slices.Contains(ids, want) {
 			t.Errorf("falta %q en el catálogo: %v", want, ids)
 		}
@@ -36,7 +43,7 @@ func TestEmbeddedCharacters(t *testing.T) {
 		t.Errorf("el catálogo no está ordenado por id: %v", ids)
 	}
 
-	for _, id := range []string{"chiquito", "eugenio", "klingon", "yoda"} {
+	for _, id := range seriesIDs {
 		t.Run(id, func(t *testing.T) {
 			c, ok := cat.Get(id)
 			if !ok {

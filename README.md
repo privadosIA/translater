@@ -1,6 +1,6 @@
 # translater
 
-Traductor de textos "al estilo de" personajes y jergas (Chiquito, Eugenio, Yoda...).
+Traductor de textos "al estilo de" personajes y jergas (Chiquito, Eugenio, Yoda, el Chef Sueco, Pipeta, Poncio Pilatos...).
 Un motor genérico en Go aplica las reglas de un paquete JSON por personaje:
 añadir un personaje es añadir un archivo, sin tocar el motor.
 

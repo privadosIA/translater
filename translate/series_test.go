@@ -1,6 +1,7 @@
 package translate_test
 
 import (
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -48,6 +49,9 @@ func seriesTranslator(tb testing.TB, id string) *translate.Translator {
 
 func u64(n uint64) *uint64 { return &n }
 
+// seriesIDs son todos los paquetes de serie.
+var seriesIDs = []string{"chef-sueco", "chiquito", "eugenio", "klingon", "pijus-magnificus", "pipeta", "poncio-pilatos", "yoda"}
+
 const sampleText = "Hola amigo, no puedo ir. ¿Vienes mañana? Gracias, por favor. ¡Adiós!"
 
 // Casos dorados: traducción de sampleText con la semilla 1. Si cambia el orden
@@ -70,6 +74,16 @@ var golden = []struct {
 	{"yoda", 3, "Hola amigo, no puedo ir. Hmm, hmm. ¿Vienes mañana? Hmm, hmm. Gracias, por favor. Hmm. ¡Adiós!"},
 	{"yoda", 5, "Hola amigo, no puedo ir. Hmm, hmm. ¿Vienes mañana? Hmm, hmm. Gracias, por favor. Hmm. ¡Adiós!"},
 	{"klingon", 5, "nuqneH. nuqneH jup, ghobe' puedo ir. ¿Vienes SuvwI' mañana, Qu'vatlh, majQa'? Gracias. Qapla'! SuvwI', ¡Adiós! Heghlu'meH HoD QaQ nuch jajvam!"},
+	{"chef-sueco", 1, "Hola amigo, no puedo ir. ¿Vienes mañana? Gracias, por favor. ¡Adiós! Börk, börk, börk!"},
+	{"chef-sueco", 3, "Höla amigö, nö puedo ir. ¿Vienes mañana? Gracias, pör favör. Börk, börk, börk! ¡Adiós!"},
+	{"chef-sueco", 5, "Höla amigö, nö puedo ir. ¿Vienes börk mañana? Börk, börk, börk! Gracias, pör börk favör. Börk, börk, börk! ¡Adiós! Börk, börk, börk!"},
+	{"pipeta", 1, "Hola amigo, no puedo ir. ¿Vienes mañana? Gracias, por favor. ¡Bye-bye! Mee-mee-mee-mee."},
+	{"pipeta", 3, "¡Mee mee! Hola amigo, no mee puedo ir. Mee-mee-mee-mee. ¿Vienes mañana? Gracias, por favor. Mee-mee-mee-mee. ¡Bye-bye! ¡Mee-mee-mee!"},
+	{"pipeta", 5, "¡Mee-mee-mee! meep mee-mee-mee-mee, mee-mee-mee-mee-mee-mee mee meep mee. ¡Mee mee! ¡Meep! ¿meep mee mee? Mee-mee-mee-mee. ¡Mee mee! mee-mee, mee-mee-mee mee-mee. Mee-mee-mee-mee. ¡Mee-mee-mee! ¡Bye-bye! ¡Mee mee!"},
+	{"pijus-magnificus", 1, "Hola amigo, no puedo ir. ¿Vieneth mañana? Gracias, por favor. ¡Adióth!"},
+	{"pijus-magnificus", 3, "Hola amigo, no puedo ir. ¿Vieneth mañana? Graciath, por favor. ¡Adióth!"},
+	{"poncio-pilatos", 1, "Hola amigo, no puedo iw. ¿Vienes mañana? Gwacias, pow favor. ¡Adiós!"},
+	{"poncio-pilatos", 3, "Hola amigo, no puedo iw. ¿Vienes mañana? Gwacias, pow favow. ¡Adiós!"},
 }
 
 func TestGoldenSeriesPackages(t *testing.T) {
@@ -98,7 +112,7 @@ func TestSeriesPackagesTranslateAtEveryIntensity(t *testing.T) {
 		"   ",
 		"ñandú, árbol, über",
 	}
-	for _, id := range []string{"chiquito", "eugenio", "klingon", "yoda"} {
+	for _, id := range seriesIDs {
 		tr := seriesTranslator(t, id)
 		for level := 1; level <= 5; level++ {
 			for _, text := range texts {
@@ -200,7 +214,7 @@ func FuzzTranslate(f *testing.F) {
 		f.Add(s, 3, uint64(1))
 	}
 	f.Fuzz(func(t *testing.T, text string, intensity int, s uint64) {
-		for _, id := range []string{"chiquito", "eugenio", "klingon"} {
+		for _, id := range seriesIDs {
 			tr := seriesTranslator(t, id)
 			opts := translate.Options{Intensity: intensity%7 - 1, Seed: &s}
 			got, err := tr.Translate(text, opts)
@@ -285,6 +299,115 @@ func TestYodaAtIntensityOneOnlyAddsHmm(t *testing.T) {
 		}
 		if !strings.HasPrefix(got, "Tú eres fuerte.") {
 			t.Fatalf("a intensidad 1 no se reordena: %q", got)
+		}
+	}
+}
+
+func TestPoncioPilatosPronouncesRAsW(t *testing.T) {
+	tr := seriesTranslator(t, "poncio-pilatos")
+	// A partir de la intensidad 3 la sustitución es total, en español y en inglés.
+	tests := []struct{ in, want string }{
+		{"Please release Brian.", "Please welease Bwian."},
+		{"Roma es grande.", "Woma es gwande."},
+		{"ROMA, PERRO.", "WOMA, PEWO."},
+		{"Poncio Pilatos", "Poncio Pilatos"},
+	}
+	for _, tt := range tests {
+		for _, level := range []int{3, 5} {
+			for s := uint64(0); s < 20; s++ {
+				got, err := tr.Translate(tt.in, translate.Options{Intensity: level, Seed: u64(s)})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got != tt.want {
+					t.Fatalf("nivel %d, semilla %d: %q → %q, quería %q", level, s, tt.in, got, tt.want)
+				}
+			}
+		}
+	}
+}
+
+func TestPijusMagnificusLisps(t *testing.T) {
+	tr := seriesTranslator(t, "pijus-magnificus")
+	tests := []struct{ in, want string }{
+		{"Yes, Susan said so.", "Yeth, Thuthan thaid tho."},
+		{"Sí, Susana lo dijo.", "Thí, Thuthana lo dijo."},
+		{"SÍ, SUSANA.", "THÍ, THUTHANA."},
+		{"Hola", "Hola"},
+	}
+	for _, tt := range tests {
+		for s := uint64(0); s < 20; s++ {
+			got, err := tr.Translate(tt.in, translate.Options{Intensity: 3, Seed: u64(s)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Fatalf("semilla %d: %q → %q, quería %q", s, tt.in, got, tt.want)
+			}
+		}
+	}
+}
+
+func TestPipetaOnlySqueaksAtFullIntensity(t *testing.T) {
+	tr := seriesTranslator(t, "pipeta")
+	squeak := regexp.MustCompile(`(?i)^((mee|meep)(-(mee|meep))*|bye-bye)$`)
+	words := regexp.MustCompile(`[\pL-]+`)
+	for _, in := range []string{
+		"Hola amigo, no puedo ir. Gracias. Adiós!",
+		"Hello friend, I cannot go. Thank you. Goodbye!",
+	} {
+		for s := uint64(0); s < 50; s++ {
+			got, err := tr.Translate(in, translate.Options{Intensity: 5, Seed: u64(s)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, w := range words.FindAllString(got, -1) {
+				if !squeak.MatchString(w) {
+					t.Fatalf("semilla %d: %q → %q contiene %q, que no es un chillido", s, in, got, w)
+				}
+			}
+		}
+	}
+}
+
+func TestPipetaSaysByeByeForGoodbye(t *testing.T) {
+	tr := seriesTranslator(t, "pipeta")
+	for _, in := range []string{"Adiós", "Goodbye"} {
+		got, err := tr.Translate(in, translate.Options{Intensity: 1, Seed: u64(1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(got, "ye-bye") {
+			t.Errorf("%q → %q, quería «Bye-bye»", in, got)
+		}
+	}
+}
+
+func TestChefSuecoAddsDiaeresisOnlyToO(t *testing.T) {
+	tr := seriesTranslator(t, "chef-sueco")
+	// Sin «o» ni inyectores intermedios (solo hay prefijo/sufijo a intensidad 2), el
+	// texto original queda intacto al principio.
+	for s := uint64(0); s < 50; s++ {
+		got, err := tr.Translate("Casa linda.", translate.Options{Intensity: 2, Seed: u64(s)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(got, "Casa linda.") {
+			t.Fatalf("semilla %d: %q cambió sin tener «o»", s, got)
+		}
+	}
+	// Con «o» aparece la diéresis, tanto en español como en inglés.
+	for _, in := range []string{"Hola amigo", "Hello friend"} {
+		found := false
+		for s := uint64(0); s < 50 && !found; s++ {
+			got, err := tr.Translate(in, translate.Options{Intensity: 5, Seed: u64(s)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			found = strings.Contains(got, "ö")
+		}
+		if !found {
+			t.Errorf("%q: ninguna de 50 semillas produjo «ö»", in)
 		}
 	}
 }

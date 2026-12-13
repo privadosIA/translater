@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "meta": {
+    "id": "pipeta",
+    "name": "Pipeta",
+    "description": "Al estilo de Pipeta (Beaker) de los Teleñecos: solo se comunica con chillidos nerviosos, «mee-mee-mee», y apenas dice alguna palabra normal.",
+    "default_intensity": 3,
+    "tags": [
+      "ficción",
+      "muppets",
+      "ciencia"
+    ],
+    "sources": [
+      "https://en.wikipedia.org/wiki/Beaker_(Muppet)",
+      "https://es.wikipedia.org/wiki/Beaker_(Muppet)",
+      "De esas fuentes salen: que se comunica con un chillido nervioso agudo que suena como «mee mee-mee-mee», que en libros y merchandising el sonido se escribe «Meep» y que raramente dice palabras normales, como «Bye-bye». Los datos de Wikipedia se usan bajo CC BY-SA 4.0.",
+      "El nombre «Pipeta» como nombre español de Beaker lo aporta el usuario del proyecto: ninguna de las fuentes consultadas lo recoge (la ficha de Muppet Wiki no pudo leerse). Que cada palabra se convierta en un chillido a intensidad alta, y las variantes de chillido de los comodines, son decisiones de estilo propias que se apoyan en lo anterior. Las reglas no dependen del idioma: sirven igual con texto en español que en inglés."
+    ]
+  },
+  "direct_map": {
+    "adiós": "bye-bye",
+    "adios": "bye-bye",
+    "goodbye": "bye-bye"
+  },
+  "wildcards": {
+    "chillido": [
+      "mee",
+      "mee-mee",
+      "mee-mee-mee",
+      "meep"
+    ],
+    "chillido_inicio": [
+      "¡Mee-mee-mee!",
+      "¡Meep!",
+      "¡Mee mee!"
+    ]
+  },
+  "regex_rules": [
+    {
+      "name": "palabras-a-chillidos-a-veces",
+      "pattern": "\\pL+",
+      "replace": "{chillido}",
+      "scope": "word",
+      "probability": 0.5,
+      "min_intensity": 4
+    },
+    {
+      "name": "palabras-a-chillidos-siempre",
+      "pattern": "\\pL+",
+      "replace": "{chillido}",
+      "scope": "word",
+      "probability": 1,
+      "min_intensity": 5
+    }
+  ],
+  "injectors": {
+    "prefix": [
+      "{chillido_inicio}"
+    ],
+    "middle": [
+      "mee"
+    ],
+    "suffix": [
+      "{chillido_inicio}",
+      "Mee-mee-mee-mee."
+    ]
+  }
+}

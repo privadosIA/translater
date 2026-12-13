@@ -74,7 +74,10 @@ func TestList(t *testing.T) {
 		t.Fatalf("código %d, stderr %q", code, errOut)
 	}
 	lines := strings.Split(strings.TrimSpace(out), "\n")
-	want := []string{"chiquito\tChiquito", "eugenio\tEugenio", "klingon\tKlingon", "yoda\tYoda"}
+	want := []string{
+		"chef-sueco\tChef Sueco", "chiquito\tChiquito", "eugenio\tEugenio", "klingon\tKlingon",
+		"pijus-magnificus\tPijus Magnificus", "pipeta\tPipeta", "poncio-pilatos\tPoncio Pilatos", "yoda\tYoda",
+	}
 	if len(lines) != len(want) {
 		t.Fatalf("líneas = %q", lines)
 	}
